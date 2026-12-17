@@ -9,8 +9,11 @@ create table if not exists public.profiles (
   birth_kg   numeric(6,3),
   chart_sex  text check (chart_sex in ('female','male')),
   gestation_weeks smallint check (gestation_weeks between 22 and 44),
+  bottle_window_target_ml integer check (bottle_window_target_ml between 1 and 2000),
+  bottle_window_hours numeric(4,1) check (bottle_window_hours between 0.5 and 24 and bottle_window_hours * 2 = round(bottle_window_hours * 2)),
   vol_unit   text not null default 'ml' check (vol_unit in ('ml','oz')),
   wt_unit    text not null default 'kg' check (wt_unit in ('kg','lb')),
+  check ((bottle_window_target_ml is null) = (bottle_window_hours is null)),
   updated_at timestamptz not null default now()
 );
 

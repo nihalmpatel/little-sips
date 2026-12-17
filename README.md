@@ -27,6 +27,8 @@ This creates three tables (`profiles`, `feeds`, `weights`) with row-level securi
 
 For an existing installation, also run `migrations/001_profile_growth_fields.sql` in the Supabase SQL Editor. This adds the profile fields used by the WHO weight-for-age chart.
 
+To enable the optional rolling bottle-intake card on an existing installation, also run `migrations/002_rolling_bottle_intake_goal.sql`. The card appears after a clinician-set goal and time window are entered in Baby details.
+
 ### 3. Connect the app to your project
 
 1. In Supabase, open **Project Settings → API Keys** (or **Data API**) and copy:
@@ -70,6 +72,7 @@ Open your site, choose **Create account**, confirm the email Supabase sends, the
 - **Free plan pausing:** Supabase may pause free projects after a period of no activity. Regular use keeps it awake; if it's paused, restore it from the Supabase dashboard.
 - **Refreshing:** the app re-syncs every 30 seconds and whenever you switch back to it, so entries from another device show up quickly.
 - **Growth chart:** the Growth tab plots recorded weights against sex-specific WHO weight-for-age percentile curves. Baby details ask which reference to use and the gestational age at birth; for babies born before 37 weeks, the chart corrects age through 2 years. It is a visual aid, not a diagnosis or feeding plan—review growth with your pediatrician.
+- **Rolling bottle intake:** optionally enter a clinician-provided bottle-volume goal and time window in Baby details. The Feeds tab then compares bottle volume logged in that rolling window with the goal. Nursing volume is not measured, and the comparison is for tracking only—not a recommendation to feed the difference.
 
 ## About the feed suggestion
 
