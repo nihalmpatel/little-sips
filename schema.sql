@@ -7,6 +7,8 @@ create table if not exists public.profiles (
   name       text not null default 'Baby',
   birth      date not null,
   birth_kg   numeric(6,3),
+  chart_sex  text check (chart_sex in ('female','male')),
+  gestation_weeks smallint check (gestation_weeks between 22 and 44),
   vol_unit   text not null default 'ml' check (vol_unit in ('ml','oz')),
   wt_unit    text not null default 'kg' check (wt_unit in ('kg','lb')),
   updated_at timestamptz not null default now()
