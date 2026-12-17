@@ -369,6 +369,10 @@
       margin: 0
     }
 
+    .intake-window .meta + .meta {
+      margin-top: 8px
+    }
+
     .day {
       margin: 0 0 18px
     }
@@ -1285,7 +1289,7 @@
         if (!S.uid) return;
         try { localStorage.setItem(CACHE(S.uid), JSON.stringify({ profile: S.profile, feeds: S.feeds, weights: S.weights })); } catch (e) { }
       }
-      const rowToProfile = (r) => ({ name: r.name || "Baby", birth: r.birth, birthKg: r.birth_kg == null ? null : Number(r.birth_kg), chartSex: r.chart_sex || null, gestationWeeks: r.gestation_weeks == null ? null : Number(r.gestation_weeks), volUnit: r.vol_unit || "ml", wtUnit: r.wt_unit || "kg" });
+      const rowToProfile = (r) => ({ name: r.name || "Baby", birth: r.birth, birthKg: r.birth_kg == null ? null : Number(r.birth_kg), chartSex: r.chart_sex || null, gestationWeeks: r.gestation_weeks == null ? null : Number(r.gestation_weeks), bottleWindowTargetMl: r.bottle_window_target_ml == null ? null : Number(r.bottle_window_target_ml), bottleWindowHours: r.bottle_window_hours == null ? null : Number(r.bottle_window_hours), volUnit: r.vol_unit || "ml", wtUnit: r.wt_unit || "kg" });
       const rowToFeed = (r) => {
         const f = { id: r.id, t: Date.parse(r.fed_at), type: r.type, ml: r.ml == null ? 0 : Number(r.ml), more: !!r.wanted_more };
         if (r.side) f.side = r.side;
@@ -1343,6 +1347,7 @@
         const ok = await write(() => sb.from("profiles").upsert({
           user_id: S.uid, name: p.name, birth: p.birth, birth_kg: p.birthKg == null ? null : p.birthKg,
           chart_sex: p.chartSex || null, gestation_weeks: p.gestationWeeks || null,
+          bottle_window_target_ml: p.bottleWindowTargetMl || null, bottle_window_hours: p.bottleWindowHours || null,
           vol_unit: p.volUnit, wt_unit: p.wtUnit, updated_at: new Date().toISOString()
         }));
         if (ok) { S.profile = p; S.profileLoaded = true; saveCache(); render(); }
@@ -1508,6 +1513,7 @@
           '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '" aria-label="Share of a typical day’s milk"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
           '<p class="meta">' + todays.length + (todays.length === 1 ? " feed" : " feeds") +
           (nurse.length ? ", including " + nurse.length + " nursing (" + nurse.reduce((s, f) => s + (f.min || 0), 0) + " min, not counted in mL)" : "") + '</p></section>';
+        html += renderBottleWindow(now);
 
         html += '<h2>History</h2>';
         if (!S.feeds.length) {
@@ -1580,6 +1586,33 @@
           html += '<div class="row" style="grid-template-columns:1fr auto auto"><span class="d">' + esc(new Date(w.t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })) + '</span><b>' + esc(fw(w.kg)) + '</b>' + side + '</div>';
         });
         return html + '</div>';
+      }
+
+      function renderBottleWindow(now) {
+        const target = S.profile && S.profile.bottleWindowTargetMl;
+        const hours = S.profile && S.profile.bottleWindowHours;
+        let content;
+        if (target && hours) {
+          const start = now - hours * HOUR;
+          const logged = S.feeds.filter(f => f.type === "bottle" && f.ml > 0 && f.t >= start && f.t <= now)
+            .reduce((sum, f) => sum + f.ml, 0);
+          const pct = clamp(logged / target * 100, 0, 100);
+          const status = logged === target
+            ? "Logged bottle intake meets this window goal."
+            : logged > target
+              ? "Logged bottle intake is " + fv(logged - target) + " above this window goal."
+              : "Logged bottle intake is " + fv(target - logged) + " below this window goal.";
+          content = '<div class="line1"><span class="big">' + esc(fv(logged)) + '</span><span class="of">of ' + esc(fv(target)) +
+            ' in the last ' + esc(trimNum(hours, 1)) + ' hours</span></div>' +
+            '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) +
+            '" aria-label="Logged bottle intake compared with the rolling window goal"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+            '<p class="meta">' + esc(status) + '</p>';
+        } else {
+          content = '<p class="meta">Add a clinician-set bottle-volume goal and time window in Baby details to track recent intake.</p>' +
+            '<button class="btn soft" data-act="edit-profile">Set intake goal</button>';
+        }
+        return '<h2>Rolling bottle intake</h2><section class="today intake-window">' + content +
+          '<p class="meta">Tracking only, not a feeding instruction. Bottle logs only; nursing intake isn’t measured.</p></section>';
       }
 
       function percentileChartSVG(pts, profile, interactive) {
@@ -1697,6 +1730,7 @@
           '<div><span>Birth weight</span><b>' + (p.birthKg ? esc(fw(p.birthKg)) : "Not set") + '</b></div>' +
           '<div><span>Growth reference</span><b>' + (p.chartSex ? (p.chartSex === "female" ? "Female" : "Male") : "Not set") + '</b></div>' +
           '<div><span>Gestational age</span><b>' + (p.gestationWeeks ? p.gestationWeeks + " weeks" : "Not set") + '</b></div>' +
+          '<div><span>Bottle intake goal</span><b>' + (p.bottleWindowTargetMl && p.bottleWindowHours ? esc(fv(p.bottleWindowTargetMl) + " per " + trimNum(p.bottleWindowHours, 1) + " hours") : "Not set") + '</b></div>' +
           '<div><span>Milk units</span><b>' + (volUnit() === "oz" ? "Ounces" : "Millilitres") + '</b></div>' +
           '<div><span>Weight units</span><b>' + (wtUnit() === "lb" ? "Pounds" : "Kilograms") + '</b></div>' +
           '</div><div class="actions" style="grid-template-columns:1fr;margin-bottom:12px"><button class="btn soft" data-act="edit-profile">Edit details</button></div>' +
@@ -1749,6 +1783,7 @@
           const p = S.profile || {};
           const wu = p.wtUnit || "kg", vu = p.volUnit || "ml";
           const bw = p.birthKg ? (wu === "lb" ? trimNum(p.birthKg * LB_PER_KG, 2) : trimNum(p.birthKg, 3)) : "";
+          const bottleWindowTarget = p.bottleWindowTargetMl ? (vu === "oz" ? trimNum(p.bottleWindowTargetMl / ML_PER_OZ, 2) : String(p.bottleWindowTargetMl)) : "";
           inner = '<h3>' + (opts.onboarding ? "Tell us about your baby" : "Edit details") + '</h3>' +
             (opts.onboarding ? '<p class="lead">Age and weight shape the feed suggestions. You can change these any time.</p>' : "") +
             '<div class="field"><label for="pName">Baby’s name</label><input class="inp" id="pName" maxlength="40" autocomplete="off"></div>' +
@@ -1759,6 +1794,9 @@
             '</select><div class="hint">For babies born before 37 weeks, this is used to correct age on the chart through 2 years.</div></div>' +
             '<div class="field"><span class="lbl">Units</span><div class="row2"><div class="seg" id="pVol"><button type="button" data-v="ml" aria-pressed="' + (vu === "ml") + '">mL</button><button type="button" data-v="oz" aria-pressed="' + (vu === "oz") + '">oz</button></div>' +
             '<div class="seg" id="pWt"><button type="button" data-v="kg" aria-pressed="' + (wu === "kg") + '">kg</button><button type="button" data-v="lb" aria-pressed="' + (wu === "lb") + '">lb</button></div></div></div>' +
+            '<div class="field"><label for="pWindowTarget" id="pWindowTargetL">Clinician-set bottle volume goal per window (' + (vu === "oz" ? "oz" : "mL") + ', optional)</label><input class="inp" id="pWindowTarget" inputmode="decimal" value="' + esc(bottleWindowTarget) + '" placeholder="' + (vu === "oz" ? "e.g. 4.25" : "e.g. 125") + '">' +
+            '<div class="hint">Enter a goal provided by your clinician. This is for tracking logged bottle intake, not a feeding instruction.</div></div>' +
+            '<div class="field"><label for="pWindowHours">Goal time window (hours)</label><input class="inp" id="pWindowHours" type="number" min="0.5" max="24" step="0.5" value="' + esc(p.bottleWindowHours || "") + '" placeholder="e.g. 3"><div class="hint">Leave both fields blank to turn off the rolling intake card.</div></div>' +
             '<div class="field"><label for="pBW" id="pBWL">Birth weight in ' + (wu === "lb" ? "pounds" : "kilograms") + '</label><input class="inp" id="pBW" inputmode="decimal" value="' + esc(bw) + '" placeholder="' + (wu === "lb" ? "e.g. 7.5" : "e.g. 3.4") + '"></div>' +
             (opts.onboarding ? '<div class="field"><label for="pNow">Current weight (optional)</label><input class="inp" id="pNow" inputmode="decimal" placeholder="Leave blank if just born"><div class="hint">Same units as birth weight.</div></div>' : "") +
             '<div class="err" id="fErr" hidden></div>' +
@@ -1814,6 +1852,11 @@
             const toLb = segBtn.dataset.v === "lb";
             $("pBWL").textContent = "Birth weight in " + (toLb ? "pounds" : "kilograms");
             ["pBW", "pNow"].forEach(id => { const el = $(id); if (!el) return; const n = num(el.value); if (n != null) el.value = trimNum(toLb ? n * LB_PER_KG : n / LB_PER_KG, 2); });
+          } else if (seg.id === "pVol" && prev !== segBtn.dataset.v) {
+            const toOz = segBtn.dataset.v === "oz";
+            $("pWindowTargetL").textContent = "Clinician-set bottle volume goal per window (" + (toOz ? "oz" : "mL") + ", optional)";
+            const input = $("pWindowTarget"), n = num(input.value);
+            if (n != null) input.value = toOz ? trimNum(n / ML_PER_OZ, 2) : String(Math.round(n * ML_PER_OZ));
           }
           return;
         }
@@ -1878,10 +1921,17 @@
           const chartSex = $("pSex").value;
           if (!chartSex) return showErr("Choose the sex used for the WHO growth reference.");
           const gestationWeeks = $("pGestation").value ? Number($("pGestation").value) : null;
+          const targetRaw = $("pWindowTarget").value.trim(), hoursRaw = $("pWindowHours").value.trim();
+          if (!!targetRaw !== !!hoursRaw) return showErr("Enter both the bottle goal and time window, or leave both blank.");
+          const targetValue = targetRaw ? Number(targetRaw.replace(",", ".")) : null;
+          const targetMl = targetValue == null ? null : Math.round((vu === "oz" ? targetValue * ML_PER_OZ : targetValue));
+          if (targetRaw && (!Number.isFinite(targetValue) || targetMl < 1 || targetMl > 2000)) return showErr("Enter a bottle goal between 1 and 2000 mL.");
+          const windowHours = hoursRaw ? Number(hoursRaw) : null;
+          if (hoursRaw && (!Number.isFinite(windowHours) || windowHours < 0.5 || windowHours > 24 || !Number.isInteger(windowHours * 2))) return showErr("Enter a time window from 0.5 to 24 hours in 0.5-hour steps.");
           const toKg = n => wu === "lb" ? n / LB_PER_KG : n;
           const bwRaw = $("pBW").value.trim(); const bw = bwRaw ? num(bwRaw) : null;
           if (bwRaw && (bw == null || toKg(bw) < 0.4 || toKg(bw) > 8)) return showErr("Birth weight looks off. Check the number and units.");
-          const p = { name: name || "Baby", birth, chartSex, gestationWeeks, volUnit: vu, wtUnit: wu };
+          const p = { name: name || "Baby", birth, chartSex, gestationWeeks, bottleWindowTargetMl: targetMl, bottleWindowHours: windowHours, volUnit: vu, wtUnit: wu };
           if (bw) p.birthKg = Math.round(toKg(bw) * 1000) / 1000;
           el.disabled = true;
           const ok = await saveProfile(p);
