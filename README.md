@@ -25,6 +25,8 @@ A single-page app that logs bottles, nursing and weigh-ins, and suggests the nex
 
 This creates three tables (`profiles`, `feeds`, `weights`) with row-level security, so each account can only ever read or change its own rows.
 
+For an existing installation, also run `migrations/001_profile_growth_fields.sql` in the Supabase SQL Editor. This adds the profile fields used by the WHO weight-for-age chart.
+
 ### 3. Connect the app to your project
 
 1. In Supabase, open **Project Settings → API Keys** (or **Data API**) and copy:
@@ -67,7 +69,10 @@ Open your site, choose **Create account**, confirm the email Supabase sends, the
 - **Offline:** the last loaded data is cached on the device, so the app opens without a connection, but new entries need a connection to save.
 - **Free plan pausing:** Supabase may pause free projects after a period of no activity. Regular use keeps it awake; if it's paused, restore it from the Supabase dashboard.
 - **Refreshing:** the app re-syncs every 30 seconds and whenever you switch back to it, so entries from another device show up quickly.
+- **Growth chart:** the Growth tab plots recorded weights against sex-specific WHO weight-for-age percentile curves. Baby details ask which reference to use and the gestational age at birth; for babies born before 37 weeks, the chart corrects age through 2 years. It is a visual aid, not a diagnosis or feeding plan—review growth with your pediatrician.
 
 ## About the feed suggestion
 
 The suggestion is a general estimate, not medical advice. It starts from typical bottle sizes for the baby's age, then (from one week old) uses roughly 150 mL per kg per day, capped at 900 mL, split over how often the baby has been feeding. It blends in the last few bottles and adds a little if the last bottle was finished with hunger cues. Always follow your baby's cues and your pediatrician's advice.
+
+The growth-chart reference data in `data/who-weight-for-age.js` is based on the WHO Child Growth Standards weight-for-age LMS tables for 0–5 years: [girls](https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/weight-for-age/wfa_girls_0-to-5-years_zscores.xlsx) and [boys](https://cdn.who.int/media/docs/default-source/child-growth/child-growth-standards/indicators/weight-for-age/wfa_boys_0-to-5-years_zscores.xlsx). Percentile curves are calculated from the published L, M and S parameters.

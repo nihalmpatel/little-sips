@@ -548,6 +548,31 @@
       min-width: 300px
     }
 
+    .chart-preview {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      cursor: zoom-in
+    }
+
+    .chart-preview:focus-visible,
+    .growth-chart-close:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px
+    }
+
+    .chart-preview-hint {
+      display: block;
+      margin: 6px 2px 0;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center
+    }
+
     .note {
       font-size: 13.5px;
       color: var(--muted);
@@ -638,6 +663,101 @@
       display: flex;
       align-items: flex-end;
       justify-content: center
+    }
+
+    .growth-chart-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: auto;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg)
+    }
+
+    .growth-chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px
+    }
+
+    .growth-chart-header h2 {
+      margin: 0;
+      font-size: 21px
+    }
+
+    .growth-chart-close {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 25px;
+      line-height: 1;
+      cursor: pointer
+    }
+
+    .growth-chart-instructions,
+    .growth-chart-selection {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px
+    }
+
+    .growth-chart-selection {
+      min-height: 44px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--ink);
+      font-variant-numeric: tabular-nums
+    }
+
+    .growth-chart-canvas {
+      display: grid;
+      flex: 1;
+      min-height: 0;
+      place-items: center;
+      padding: 10px 0
+    }
+
+    .growth-chart-canvas svg {
+      display: block;
+      width: 100%;
+      max-width: 1100px;
+      max-height: 68vh;
+      height: auto;
+      overflow: visible
+    }
+
+    .growth-chart-canvas .weight-hit {
+      fill: transparent;
+      stroke: transparent;
+      stroke-width: 2;
+      cursor: pointer;
+      pointer-events: all
+    }
+
+    .growth-chart-canvas .weight-hit:focus-visible {
+      stroke: var(--accent);
+      stroke-dasharray: 3 2;
+      outline: none
+    }
+
+    .growth-chart-canvas .weight-hit.is-selected {
+      stroke: var(--accent);
+      stroke-dasharray: 3 2
+    }
+
+    .growth-chart-canvas .weight-point {
+      pointer-events: none
     }
 
     .sheet {
@@ -936,6 +1056,7 @@
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0"></script>
+  <script src="data/who-weight-for-age.js"></script>
 </head>
 
 <body>
@@ -984,6 +1105,7 @@
       const SUPABASE_KEY = "sb_publishable_Zplw8WlvM5JMR8ySWBnVXw_r0OGwQtF"; // publishable or anon key — safe to expose; row-level security protects data
       /* ========================================================== */
       const ML_PER_OZ = 29.5735, LB_PER_KG = 2.20462, DAY = 864e5, HOUR = 36e5;
+      const WHO_WFA = window.WHO_WFA;
       const S = { screen: null, authReady: false, uid: null, email: "", profile: null, profileLoaded: false, loadError: false, feeds: [], weights: [], tab: "feeds", confirmDel: null, showWhy: false };
       const $ = (id) => document.getElementById(id);
       const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1163,7 +1285,7 @@
         if (!S.uid) return;
         try { localStorage.setItem(CACHE(S.uid), JSON.stringify({ profile: S.profile, feeds: S.feeds, weights: S.weights })); } catch (e) { }
       }
-      const rowToProfile = (r) => ({ name: r.name || "Baby", birth: r.birth, birthKg: r.birth_kg == null ? null : Number(r.birth_kg), volUnit: r.vol_unit || "ml", wtUnit: r.wt_unit || "kg" });
+      const rowToProfile = (r) => ({ name: r.name || "Baby", birth: r.birth, birthKg: r.birth_kg == null ? null : Number(r.birth_kg), chartSex: r.chart_sex || null, gestationWeeks: r.gestation_weeks == null ? null : Number(r.gestation_weeks), volUnit: r.vol_unit || "ml", wtUnit: r.wt_unit || "kg" });
       const rowToFeed = (r) => {
         const f = { id: r.id, t: Date.parse(r.fed_at), type: r.type, ml: r.ml == null ? 0 : Number(r.ml), more: !!r.wanted_more };
         if (r.side) f.side = r.side;
@@ -1220,6 +1342,7 @@
       async function saveProfile(p) {
         const ok = await write(() => sb.from("profiles").upsert({
           user_id: S.uid, name: p.name, birth: p.birth, birth_kg: p.birthKg == null ? null : p.birthKg,
+          chart_sex: p.chartSex || null, gestation_weeks: p.gestationWeeks || null,
           vol_unit: p.volUnit, wt_unit: p.wtUnit, updated_at: new Date().toISOString()
         }));
         if (ok) { S.profile = p; S.profileLoaded = true; saveCache(); render(); }
@@ -1441,10 +1564,12 @@
             st.push(["Vs birth weight", Math.round((last.kg / p.birthKg - 1) * 100) + "%"]);
           }
           if (st.length) html += '<div class="stats">' + st.map(x => '<div class="stat"><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>').join("") + '</div>';
-          if (pts.length >= 2) html += '<div class="chart">' + chartSVG(pts) + '</div>';
+          if (p.chartSex) html += '<div class="chart"><button type="button" class="chart-preview" data-act="chart-expand" aria-label="Open weight-for-age chart full screen">' +
+            percentileChartSVG(pts, p) + '<span class="chart-preview-hint">Tap chart to explore full screen</span></button></div>';
+          else html += '<p class="note">Set the sex used for the growth reference in Baby details to see WHO weight-for-age percentiles.</p>';
         }
         html += '</section><div class="actions" style="grid-template-columns:1fr"><button class="btn primary" data-act="add-weight">Add weight</button></div>';
-        html += '<p class="note" style="margin:-14px 2px 22px">As a rough guide, many babies are back to birth weight by about 2 weeks and then gain around 150–200 g (5–7 oz) a week for the first few months. Your pediatrician’s growth chart is the one to follow.</p>';
+        html += '<p class="note" style="margin:-14px 2px 22px">WHO weight-for-age reference. For babies born before 37 weeks, age is corrected using gestational age through 2 years. Weight-for-age is only one part of growth assessment; review this chart with your pediatrician.</p>';
         html += '<h2>Weigh-ins</h2>';
         if (!s.length) { html += '<div class="empty"><b>No weigh-ins yet</b>Add one after a checkup or a home weigh.</div>'; return html; }
         html += '<div class="list">';
@@ -1457,29 +1582,111 @@
         return html + '</div>';
       }
 
-      function chartSVG(pts) {
-        const W = 340, H = 170, L = 44, R = 12, T = 12, B = 26;
-        const t0 = pts[0].t, t1 = Math.max(pts[pts.length - 1].t, t0 + DAY);
-        let lo = Math.min(...pts.map(p => p.kg)), hi = Math.max(...pts.map(p => p.kg));
-        const pad = Math.max(0.15, (hi - lo) * 0.15); lo -= pad; hi += pad;
-        const x = t => L + (t - t0) / (t1 - t0) * (W - L - R);
-        const y = kg => T + (1 - (kg - lo) / (hi - lo)) * (H - T - B);
+      function percentileChartSVG(pts, profile, interactive) {
+        const refs = WHO_WFA[profile.chartSex];
+        if (!refs || !refs.length) return "";
+        const ageMonths = t => {
+          let days = (t - parseDate(profile.birth)) / DAY;
+          if (days < 0) return null;
+          if (profile.gestationWeeks && profile.gestationWeeks < 37 && days < 730)
+            days = Math.max(0, days - (40 - profile.gestationWeeks) * 7);
+          return days / 30.4375;
+        };
+        const usable = pts.map(p => ({ ...p, age: ageMonths(p.t) })).filter(p => p.age != null && p.age <= 60);
+        const maxAge = Math.max(6, Math.min(60, Math.ceil(Math.max(0, ...usable.map(p => p.age)) + 1)));
+        const refAt = month => {
+          const i = Math.min(59, Math.floor(month)), f = month - i, a = refs[i], b = refs[i + 1];
+          return { L: a.L + (b.L - a.L) * f, M: a.M + (b.M - a.M) * f, S: a.S + (b.S - a.S) * f };
+        };
+        const valueAt = (month, z) => {
+          const { L, M, S: sigma } = refAt(month);
+          return Math.abs(L) < 1e-8 ? M * Math.exp(sigma * z) : M * Math.pow(1 + L * sigma * z, 1 / L);
+        };
+        const W = 360, H = 250, L = 43, R = 12, T = 15, B = 34, plotW = W - L - R, plotH = H - T - B;
+        const curveZ = [-1.8808, -1.0364, 0, 1.0364, 1.8808], curves = curveZ.map(z =>
+          Array.from({ length: Math.ceil(maxAge * 4) + 1 }, (_, i) => {
+            const age = Math.min(maxAge, i / 4);
+            return { age, kg: valueAt(age, z) };
+          })
+        );
+        const weights = usable.map(p => p.kg).concat(curves.flat().map(p => p.kg));
+        let minKg = Math.floor(Math.min(...weights) / 2) * 2, maxKg = Math.ceil(Math.max(...weights) / 2) * 2;
+        if (minKg === maxKg) maxKg += 2;
+        const x = age => L + age / maxAge * plotW, y = kg => T + (maxKg - kg) / (maxKg - minKg) * plotH;
         let g = "";
-        for (let i = 0; i <= 3; i++) {
-          const kg = lo + (hi - lo) * i / 3, yy = y(kg).toFixed(1);
-          const lab = wtUnit() === "lb" ? trimNum(kg * LB_PER_KG, 1) : trimNum(kg, 1);
+        for (let kg = minKg; kg <= maxKg; kg += 2) {
+          const yy = y(kg).toFixed(1), lab = wtUnit() === "lb" ? trimNum(kg * LB_PER_KG, 0) : String(kg);
           g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--line)" stroke-width="1"/>' +
-            '<text x="' + (L - 8) + '" y="' + (+yy + 4) + '" text-anchor="end" font-size="11" fill="var(--muted)">' + esc(lab) + '</text>';
+            '<text x="' + (L - 7) + '" y="' + (+yy + 4) + '" text-anchor="end" font-size="10" fill="var(--muted)">' + esc(lab) + '</text>';
         }
-        const fmt = t => new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
-        g += '<text x="' + L + '" y="' + (H - 6) + '" font-size="11" fill="var(--muted)">' + esc(fmt(t0)) + '</text>';
-        g += '<text x="' + (W - R) + '" y="' + (H - 6) + '" font-size="11" text-anchor="end" fill="var(--muted)">' + esc(fmt(t1)) + '</text>';
-        const path = pts.map((p, i) => (i ? "L" : "M") + x(p.t).toFixed(1) + " " + y(p.kg).toFixed(1)).join(" ");
-        const area = path + " L" + x(pts[pts.length - 1].t).toFixed(1) + " " + (H - B) + " L" + x(pts[0].t).toFixed(1) + " " + (H - B) + " Z";
-        g += '<path d="' + area + '" fill="var(--accent-soft)" opacity=".7"/>';
-        g += '<path d="' + path + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
-        pts.forEach(p => { g += '<circle cx="' + x(p.t).toFixed(1) + '" cy="' + y(p.kg).toFixed(1) + '" r="' + (p.birth ? 4 : 4.5) + '" fill="' + (p.birth ? "var(--surface)" : "var(--accent)") + '" stroke="var(--accent)" stroke-width="2"/>'; });
-        return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Weight over time, in ' + (wtUnit() === "lb" ? "pounds" : "kilograms") + '">' + g + '</svg>';
+        const tick = maxAge <= 12 ? 2 : maxAge <= 24 ? 4 : 12;
+        for (let age = 0; age <= maxAge; age += tick) {
+          const xx = x(age).toFixed(1);
+          g += '<text x="' + xx + '" y="' + (H - 12) + '" text-anchor="middle" font-size="10" fill="var(--muted)">' + age + '</text>';
+        }
+        g += '<text x="' + (W - R) + '" y="' + (H - 1) + '" text-anchor="end" font-size="10" fill="var(--muted)">months</text>';
+        g += '<text transform="translate(11 ' + (T + plotH / 2) + ') rotate(-90)" text-anchor="middle" font-size="10" fill="var(--muted)">' + (wtUnit() === "lb" ? "lb" : "kg") + '</text>';
+        const colors = ["var(--muted)", "var(--muted)", "var(--accent)", "var(--muted)", "var(--muted)"];
+        curves.forEach((curve, i) => {
+          const path = curve.map((p, j) => (j ? "L" : "M") + x(p.age).toFixed(1) + " " + y(p.kg).toFixed(1)).join(" ");
+          g += '<path d="' + path + '" fill="none" stroke="' + colors[i] + '" stroke-width="' + (i === 2 ? 2 : 1.2) + '" stroke-dasharray="' + (i === 2 ? "none" : "4 3") + '"/>';
+          const labels = ["3rd", "15th", "50th", "85th", "97th"];
+          g += '<text x="' + (L + 3) + '" y="' + (y(valueAt(0, curveZ[i])) - 3).toFixed(1) + '" font-size="9" fill="' + colors[i] + '">' + labels[i] + '</text>';
+        });
+        if (usable.length) {
+          const path = usable.map((p, i) => (i ? "L" : "M") + x(p.age).toFixed(1) + " " + y(p.kg).toFixed(1)).join(" ");
+          g += '<path d="' + path + '" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>';
+          usable.forEach(p => {
+            const ageLabel = Math.round(p.age * 10) / 10;
+            const dateLabel = new Date(p.t).toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" });
+            const weightLabel = fw(p.kg);
+            const cx = x(p.age).toFixed(1), cy = y(p.kg).toFixed(1);
+            const pointLabel = dateLabel + ": " + weightLabel + " at " + ageLabel + " months";
+            if (interactive) g += '<circle class="weight-hit" cx="' + cx + '" cy="' + cy + '" r="12" data-chart-point="true" data-date="' + esc(dateLabel) +
+              '" data-age="' + ageLabel + '" data-weight="' + esc(weightLabel) + '" tabindex="0" role="button" aria-label="' + esc(pointLabel) + '"></circle>';
+            g += '<circle class="weight-point" cx="' + cx + '" cy="' + cy + '" r="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"><title>' +
+              esc(pointLabel) + '</title></circle>';
+          });
+        }
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="WHO weight-for-age chart with 3rd, 15th, 50th, 85th and 97th percentile curves and recorded weights in ' + (wtUnit() === "lb" ? "pounds" : "kilograms") + '">' +
+          g + '</svg>';
+      }
+
+      function openGrowthChart(trigger) {
+        const p = S.profile, s = weightSeries(), pts = s.slice();
+        if (p.birthKg && !pts.some(x => x.d === p.birth)) pts.unshift({ t: parseDate(p.birth), kg: p.birthKg, birth: true });
+        pts.sort((a, b) => a.t - b.t);
+        const host = $("sheetHost");
+        const previousOverflow = document.body.style.overflow;
+        host.innerHTML = '<section class="growth-chart-modal" role="dialog" aria-modal="true" aria-labelledby="growthChartTitle">' +
+          '<header class="growth-chart-header"><h2 id="growthChartTitle">Weight-for-age</h2>' +
+          '<button type="button" class="growth-chart-close" data-act="chart-close" aria-label="Close full-screen chart">×</button></header>' +
+          '<p class="growth-chart-instructions">Tap or focus a plotted weight to see its date, age, and value.</p>' +
+          '<p class="growth-chart-selection" id="growthChartSelection" aria-live="polite">Select a plotted weight to inspect it.</p>' +
+          '<div class="growth-chart-canvas">' + percentileChartSVG(pts, p, true) + '</div>' +
+          '<p class="note">WHO weight-for-age percentiles. Use this chart as a discussion aid with your pediatrician.</p></section>';
+        document.body.style.overflow = "hidden";
+        const modal = host.querySelector(".growth-chart-modal");
+        modal.dataset.previousOverflow = previousOverflow;
+        modal._trigger = trigger;
+        modal.querySelector(".growth-chart-close").focus();
+      }
+
+      function closeGrowthChart() {
+        const modal = $("sheetHost").querySelector(".growth-chart-modal");
+        if (!modal) return;
+        const trigger = modal._trigger;
+        document.body.style.overflow = modal.dataset.previousOverflow || "";
+        modal.remove();
+        if (trigger && trigger.isConnected) trigger.focus();
+      }
+
+      function selectGrowthPoint(point) {
+        const modal = $("sheetHost").querySelector(".growth-chart-modal");
+        if (!modal) return;
+        modal.querySelectorAll(".weight-hit.is-selected").forEach(el => el.classList.remove("is-selected"));
+        point.classList.add("is-selected");
+        $("growthChartSelection").textContent = point.dataset.date + " · " + point.dataset.age + " months · " + point.dataset.weight;
       }
 
       function renderBaby() {
@@ -1488,6 +1695,8 @@
           '<div><span>Name</span><b id="kvName"></b></div>' +
           '<div><span>Born</span><b>' + esc(new Date(parseDate(p.birth)).toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })) + '</b></div>' +
           '<div><span>Birth weight</span><b>' + (p.birthKg ? esc(fw(p.birthKg)) : "Not set") + '</b></div>' +
+          '<div><span>Growth reference</span><b>' + (p.chartSex ? (p.chartSex === "female" ? "Female" : "Male") : "Not set") + '</b></div>' +
+          '<div><span>Gestational age</span><b>' + (p.gestationWeeks ? p.gestationWeeks + " weeks" : "Not set") + '</b></div>' +
           '<div><span>Milk units</span><b>' + (volUnit() === "oz" ? "Ounces" : "Millilitres") + '</b></div>' +
           '<div><span>Weight units</span><b>' + (wtUnit() === "lb" ? "Pounds" : "Kilograms") + '</b></div>' +
           '</div><div class="actions" style="grid-template-columns:1fr;margin-bottom:12px"><button class="btn soft" data-act="edit-profile">Edit details</button></div>' +
@@ -1544,6 +1753,10 @@
             (opts.onboarding ? '<p class="lead">Age and weight shape the feed suggestions. You can change these any time.</p>' : "") +
             '<div class="field"><label for="pName">Baby’s name</label><input class="inp" id="pName" maxlength="40" autocomplete="off"></div>' +
             '<div class="field"><label for="pBirth">Date of birth</label><input class="inp" id="pBirth" type="date" max="' + ymd(Date.now()) + '" value="' + esc(p.birth || "") + '"></div>' +
+            '<div class="field"><label for="pSex">Sex used for WHO growth reference</label><select class="inp" id="pSex"><option value="">Select</option><option value="female"' + (p.chartSex === "female" ? " selected" : "") + '>Female</option><option value="male"' + (p.chartSex === "male" ? " selected" : "") + '>Male</option></select><div class="hint">WHO weight-for-age references are sex-specific.</div></div>' +
+            '<div class="field"><label for="pGestation">Gestational age at birth (optional)</label><select class="inp" id="pGestation"><option value="">Unknown / not entered</option>' +
+            Array.from({ length: 23 }, (_, i) => i + 22).map(w => '<option value="' + w + '"' + (Number(p.gestationWeeks) === w ? " selected" : "") + '>' + w + ' weeks</option>').join("") +
+            '</select><div class="hint">For babies born before 37 weeks, this is used to correct age on the chart through 2 years.</div></div>' +
             '<div class="field"><span class="lbl">Units</span><div class="row2"><div class="seg" id="pVol"><button type="button" data-v="ml" aria-pressed="' + (vu === "ml") + '">mL</button><button type="button" data-v="oz" aria-pressed="' + (vu === "oz") + '">oz</button></div>' +
             '<div class="seg" id="pWt"><button type="button" data-v="kg" aria-pressed="' + (wu === "kg") + '">kg</button><button type="button" data-v="lb" aria-pressed="' + (wu === "lb") + '">lb</button></div></div></div>' +
             '<div class="field"><label for="pBW" id="pBWL">Birth weight in ' + (wu === "lb" ? "pounds" : "kilograms") + '</label><input class="inp" id="pBW" inputmode="decimal" value="' + esc(bw) + '" placeholder="' + (wu === "lb" ? "e.g. 7.5" : "e.g. 3.4") + '"></div>' +
@@ -1577,6 +1790,9 @@
         const tabBtn = e.target.closest("[data-tab]");
         if (tabBtn) { S.tab = tabBtn.dataset.tab; S.confirmDel = null; render(); window.scrollTo(0, 0); return; }
 
+        const chartPoint = e.target.closest("[data-chart-point]");
+        if (chartPoint && $("sheetHost").contains(chartPoint)) { selectGrowthPoint(chartPoint); return; }
+
         const stepBtn = e.target.closest("[data-step]");
         if (stepBtn) {
           const inp = $("fAmt"), oz = volUnit() === "oz";
@@ -1606,6 +1822,8 @@
         if (!el) return;
         const act = el.dataset.act;
         if (act === "scrim") { if (e.target === el) closeSheet(); return; }
+        if (act === "chart-expand") { openGrowthChart(el); return; }
+        if (act === "chart-close") { closeGrowthChart(); return; }
         if (act === "cancel") { closeSheet(); return; }
         if (act === "why") { S.showWhy = !S.showWhy; render(); return; }
         if (act === "log-bottle") { openSheet("bottle"); return; }
@@ -1657,10 +1875,13 @@
           if (parseDate(birth) > Date.now()) return showErr("The date of birth is in the future.");
           const vu = $("pVol").querySelector('[aria-pressed="true"]').dataset.v;
           const wu = $("pWt").querySelector('[aria-pressed="true"]').dataset.v;
+          const chartSex = $("pSex").value;
+          if (!chartSex) return showErr("Choose the sex used for the WHO growth reference.");
+          const gestationWeeks = $("pGestation").value ? Number($("pGestation").value) : null;
           const toKg = n => wu === "lb" ? n / LB_PER_KG : n;
           const bwRaw = $("pBW").value.trim(); const bw = bwRaw ? num(bwRaw) : null;
           if (bwRaw && (bw == null || toKg(bw) < 0.4 || toKg(bw) > 8)) return showErr("Birth weight looks off. Check the number and units.");
-          const p = { name: name || "Baby", birth, volUnit: vu, wtUnit: wu };
+          const p = { name: name || "Baby", birth, chartSex, gestationWeeks, volUnit: vu, wtUnit: wu };
           if (bw) p.birthKg = Math.round(toKg(bw) * 1000) / 1000;
           el.disabled = true;
           const ok = await saveProfile(p);
@@ -1707,6 +1928,19 @@
         }
       });
       document.addEventListener("keydown", e => {
+        const modal = $("sheetHost").querySelector(".growth-chart-modal");
+        if (modal) {
+          if (e.key === "Escape") { e.preventDefault(); closeGrowthChart(); return; }
+          const point = e.target.closest && e.target.closest("[data-chart-point]");
+          if (point && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); selectGrowthPoint(point); return; }
+          if (e.key === "Tab") {
+            const focusable = [...modal.querySelectorAll("button, [data-chart-point]")];
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          }
+          return;
+        }
         if (e.key === "Escape" && S.profile && $("sheetHost").firstChild) closeSheet();
       });
 
