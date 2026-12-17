@@ -1,0 +1,1757 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Little Sips</title>
+  <meta name="description"
+    content="Track your baby’s bottles, nursing and weight, with a suggested amount for the next bottle.">
+  <meta name="theme-color" content="#F2F5F3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F1513" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Little Sips">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F2F5F3;
+      --surface: #FFFFFF;
+      --surface-2: #E6EDE9;
+      --ink: #1F2B28;
+      --muted: #5F716C;
+      --line: #D7E0DC;
+      --accent: #2E7D6F;
+      --accent-soft: #D5EAE4;
+      --accent-ink: #FFFFFF;
+      --milk: #FFF6E6;
+      --milk-edge: #E8CFA6;
+      --glass: #EEF3F1;
+      --apricot: #D98B4A;
+      --danger: #B4483C;
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0F1513;
+        --surface: #171F1D;
+        --surface-2: #212B28;
+        --ink: #E3EBE8;
+        --muted: #96A6A2;
+        --line: #2A3532;
+        --accent: #6CC3B1;
+        --accent-soft: #1E3631;
+        --accent-ink: #0C1916;
+        --milk: #F4E7CF;
+        --milk-edge: #BFA57C;
+        --glass: #1C2523;
+        --apricot: #E7A266;
+        --danger: #E5806F;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0F1513;
+      --surface: #171F1D;
+      --surface-2: #212B28;
+      --ink: #E3EBE8;
+      --muted: #96A6A2;
+      --line: #2A3532;
+      --accent: #6CC3B1;
+      --accent-soft: #1E3631;
+      --accent-ink: #0C1916;
+      --milk: #F4E7CF;
+      --milk-edge: #BFA57C;
+      --glass: #1C2523;
+      --apricot: #E7A266;
+      --danger: #E5806F;
+      color-scheme: dark;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: inherit
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto;
+      height: env(safe-area-inset-top, 0px);
+      z-index: 10;
+      background: var(--bg)
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      color: inherit
+    }
+
+    button {
+      cursor: pointer
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--accent);
+      outline-offset: 2px
+    }
+
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 20px 18px 110px
+    }
+
+    /* header */
+    .top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 4px 2px 18px
+    }
+
+    .top h1 {
+      font-size: 28px;
+      line-height: 1.1;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      margin: 0
+    }
+
+    .top .age {
+      color: var(--muted);
+      font-size: 15px;
+      white-space: nowrap
+    }
+
+    /* hero */
+    .hero {
+      background: var(--surface);
+      border-radius: 28px;
+      padding: 22px 20px 18px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 20px;
+      align-items: center;
+      border: 1px solid var(--line)
+    }
+
+    .bottle {
+      width: 96px;
+      height: 184px;
+      display: block
+    }
+
+    .bottle .fill {
+      transition: transform 1.1s cubic-bezier(.2, .8, .2, 1)
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bottle .fill {
+        transition: none
+      }
+    }
+
+    .rec-label {
+      color: var(--muted);
+      font-size: 15px;
+      margin: 0
+    }
+
+    .rec-num {
+      font-size: 56px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: -.035em;
+      margin: 4px 0 6px;
+      font-variant-numeric: tabular-nums
+    }
+
+    .rec-num small {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0;
+      margin-left: 4px;
+      color: var(--muted)
+    }
+
+    .rec-range {
+      font-size: 15px;
+      margin: 0 0 10px;
+      color: var(--ink)
+    }
+
+    .due {
+      font-size: 15px;
+      margin: 0;
+      color: var(--ink)
+    }
+
+    .due b {
+      font-weight: 600
+    }
+
+    .due.late b {
+      color: var(--apricot)
+    }
+
+    .why-btn {
+      margin-top: 12px;
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 15px;
+      text-decoration: underline;
+      text-underline-offset: 3px
+    }
+
+    .why {
+      grid-column: 1/-1;
+      margin: 0;
+      padding: 14px 16px;
+      background: var(--surface-2);
+      border-radius: 16px;
+      font-size: 14.5px
+    }
+
+    .why ul {
+      margin: 0 0 8px;
+      padding-left: 18px
+    }
+
+    .why li {
+      margin: 3px 0
+    }
+
+    .why p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0 26px
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 16px;
+      padding: 15px 14px;
+      font-weight: 600;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 52px
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-ink)
+    }
+
+    .btn.soft {
+      background: var(--accent-soft);
+      color: var(--ink)
+    }
+
+    .btn.ghost {
+      background: transparent;
+      border: 1.5px solid var(--line)
+    }
+
+    .btn.danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1.5px solid var(--line)
+    }
+
+    .btn.block {
+      width: 100%
+    }
+
+    /* sections */
+    h2 {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -.01em;
+      margin: 0 0 10px 2px
+    }
+
+    .today {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 16px 18px;
+      margin-bottom: 26px
+    }
+
+    .today .line1 {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .today .big {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      font-variant-numeric: tabular-nums
+    }
+
+    .today .of {
+      color: var(--muted);
+      font-size: 15px
+    }
+
+    .bar {
+      height: 10px;
+      border-radius: 99px;
+      background: var(--surface-2);
+      margin: 10px 0 10px;
+      overflow: hidden
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px
+    }
+
+    .today .meta {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin: 0
+    }
+
+    .day {
+      margin: 0 0 18px
+    }
+
+    .day-h {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin: 0 0 6px 4px;
+      display: flex;
+      justify-content: space-between
+    }
+
+    .list {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 74px 12px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 12px 13px 16px;
+      border-top: 1px solid var(--line)
+    }
+
+    .row:first-child {
+      border-top: 0
+    }
+
+    .row .t {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      font-size: 15px;
+      white-space: nowrap
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent)
+    }
+
+    .dot.nurse {
+      background: var(--apricot)
+    }
+
+    .row .d {
+      font-size: 15.5px;
+      min-width: 0
+    }
+
+    .row .d .n {
+      color: var(--muted);
+      font-size: 13.5px;
+      display: block;
+      overflow-wrap: anywhere
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 12.5px;
+      padding: 1px 8px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      margin-left: 6px;
+      vertical-align: 1px
+    }
+
+    .x {
+      background: none;
+      border: 0;
+      color: var(--muted);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 20px;
+      line-height: 1
+    }
+
+    .x:hover {
+      background: var(--surface-2)
+    }
+
+    .confirm {
+      display: flex;
+      gap: 6px
+    }
+
+    .confirm button {
+      border: 0;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 14px;
+      font-weight: 600
+    }
+
+    .confirm .yes {
+      background: var(--danger);
+      color: #fff
+    }
+
+    .confirm .no {
+      background: var(--surface-2)
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 16px;
+      background: var(--surface);
+      border: 1px dashed var(--line);
+      border-radius: 20px
+    }
+
+    .empty b {
+      display: block;
+      color: var(--ink);
+      font-size: 17px;
+      margin-bottom: 4px
+    }
+
+    /* growth */
+    .wt-head {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 20px
+    }
+
+    .wt-now {
+      font-size: 44px;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      line-height: 1;
+      margin: 4px 0 6px;
+      font-variant-numeric: tabular-nums
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0 0
+    }
+
+    .stat {
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 10px 12px
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 13.5px
+    }
+
+    .stat b {
+      font-size: 17px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums
+    }
+
+    .chart {
+      margin: 16px 0 0;
+      overflow-x: auto
+    }
+
+    .chart svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 300px
+    }
+
+    .note {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 12px 2px 0
+    }
+
+    /* baby */
+    .kv {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 14px
+    }
+
+    .kv div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-top: 1px solid var(--line)
+    }
+
+    .kv div:first-child {
+      border-top: 0
+    }
+
+    .kv span {
+      color: var(--muted)
+    }
+
+    .kv b {
+      font-weight: 600;
+      text-align: right;
+      overflow-wrap: anywhere
+    }
+
+    /* tab bar */
+    .tabs {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px))
+    }
+
+    .tabs nav {
+      max-width: 560px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px
+    }
+
+    .tabs button {
+      background: none;
+      border: 0;
+      border-radius: 14px;
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted)
+    }
+
+    .tabs button svg {
+      width: 24px;
+      height: 24px
+    }
+
+    .tabs button[aria-selected="true"] {
+      color: var(--accent);
+      background: var(--accent-soft)
+    }
+
+    /* sheet */
+    .scrim {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 20, 18, .45);
+      z-index: 40;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center
+    }
+
+    .sheet {
+      background: var(--bg);
+      width: 100%;
+      max-width: 560px;
+      max-height: 92%;
+      overflow: auto;
+      border-radius: 28px 28px 0 0;
+      padding: 10px 20px calc(22px + env(safe-area-inset-bottom, 0px))
+    }
+
+    .grab {
+      width: 42px;
+      height: 5px;
+      border-radius: 9px;
+      background: var(--line);
+      margin: 0 auto 14px
+    }
+
+    .sheet h3 {
+      font-size: 22px;
+      margin: 0 0 16px;
+      letter-spacing: -.01em
+    }
+
+    .sheet p.lead {
+      margin: -8px 0 16px;
+      color: var(--muted);
+      font-size: 15px
+    }
+
+    .field {
+      margin: 0 0 16px
+    }
+
+    .field label,
+    .field .lbl {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 600;
+      margin: 0 0 6px
+    }
+
+    .field .hint {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 5px
+    }
+
+    .inp {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 16px;
+      min-height: 48px
+    }
+
+    .inp:focus {
+      border-color: var(--accent);
+      outline: none
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: 52px 1fr 52px;
+      gap: 8px;
+      align-items: center
+    }
+
+    .stepper button {
+      height: 52px;
+      border-radius: 14px;
+      border: 0;
+      background: var(--accent-soft);
+      font-size: 24px;
+      font-weight: 600
+    }
+
+    .stepper .val {
+      position: relative
+    }
+
+    .stepper input {
+      text-align: center;
+      font-size: 26px;
+      font-weight: 700;
+      padding-right: 44px;
+      padding-left: 44px;
+      font-variant-numeric: tabular-nums
+    }
+
+    .stepper .unit {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-weight: 600;
+      pointer-events: none
+    }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px
+    }
+
+    .chips button {
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      border-radius: 99px;
+      padding: 6px 13px;
+      font-size: 14.5px;
+      font-weight: 600
+    }
+
+    .chips button.on {
+      border-color: var(--accent);
+      background: var(--accent-soft)
+    }
+
+    .seg {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      border-radius: 11px;
+      padding: 10px 6px;
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--muted)
+    }
+
+    .seg button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 0 var(--line)
+    }
+
+    .check {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 15px
+    }
+
+    .field label.check {
+      display: flex;
+      font-weight: 500;
+      margin: 0
+    }
+
+    .check input {
+      width: 20px;
+      height: 20px;
+      margin: 1px 0 0;
+      accent-color: var(--accent);
+      flex: none
+    }
+
+    .check small {
+      display: block;
+      color: var(--muted);
+      font-size: 13px
+    }
+
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px
+    }
+
+    .sheet .foot {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 10px;
+      margin-top: 6px
+    }
+
+    .err {
+      color: var(--danger);
+      font-size: 14px;
+      margin: -6px 0 12px
+    }
+
+    .auth {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 26px 22px 20px;
+      margin: 7vh auto 0;
+      max-width: 420px
+    }
+
+    .auth .brand {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      margin: 0 0 4px
+    }
+
+    .auth .lead {
+      color: var(--muted);
+      margin: 0 0 20px;
+      font-size: 15.5px
+    }
+
+    .okmsg {
+      color: var(--accent);
+      font-size: 14.5px;
+      margin: -6px 0 12px;
+      font-weight: 500
+    }
+
+    .linkbtn {
+      display: block;
+      margin: 14px auto 0;
+      background: none;
+      border: 0;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 15px;
+      text-decoration: underline;
+      text-underline-offset: 3px
+    }
+
+    .linkbtn[hidden] {
+      display: none
+    }
+
+    .btn:disabled {
+      opacity: .6;
+      cursor: default
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: var(--bg);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      z-index: 60;
+      max-width: 90%
+    }
+
+    .loading {
+      text-align: center;
+      color: var(--muted);
+      padding: 80px 20px
+    }
+
+    .banner {
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 14px
+    }
+
+    @media (max-width:380px) {
+      .hero {
+        grid-template-columns: auto 1fr;
+        gap: 14px;
+        padding: 18px 16px
+      }
+
+      .bottle {
+        width: 80px;
+        height: 154px
+      }
+
+      .rec-num {
+        font-size: 46px
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0"></script>
+</head>
+
+<body>
+  <div class="wrap">
+    <main id="main">
+      <div class="loading">Loading your tracker…</div>
+    </main>
+  </div>
+  <div class="tabs" id="tabs" hidden>
+    <nav role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="feeds" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M10 2h4M10.5 2v2.5L9 6.5h6l-1.5-2V2" />
+          <rect x="7.5" y="6.5" width="9" height="15" rx="3" />
+          <path d="M7.5 12h3M7.5 15.5h3" />
+        </svg>
+        Feeds</button>
+      <button role="tab" data-tab="growth" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M3 20h18" />
+          <path d="M4 16l5-5 4 3 7-8" />
+          <path d="M16 6h4v4" />
+        </svg>
+        Growth</button>
+      <button role="tab" data-tab="baby" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+          stroke-linejoin="round">
+          <circle cx="12" cy="11" r="8" />
+          <path d="M9 10h.01M15 10h.01" />
+          <path d="M9.5 14c1.4 1.2 3.6 1.2 5 0" />
+          <path d="M12 3c-1 1.5 0 3 1.5 2.5" />
+        </svg>
+        Baby</button>
+    </nav>
+  </div>
+  <div id="sheetHost"></div>
+  <div id="toastHost"></div>
+
+  <script>
+    (function () {
+      "use strict";
+      /* ===== Your Supabase project (Project Settings → API) ===== */
+      const SUPABASE_URL = "https://shnxnjhmwjvieuuzxzyj.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_Zplw8WlvM5JMR8ySWBnVXw_r0OGwQtF"; // publishable or anon key — safe to expose; row-level security protects data
+      /* ========================================================== */
+      const ML_PER_OZ = 29.5735, LB_PER_KG = 2.20462, DAY = 864e5, HOUR = 36e5;
+      const S = { screen: null, authReady: false, uid: null, email: "", profile: null, profileLoaded: false, loadError: false, feeds: [], weights: [], tab: "feeds", confirmDel: null, showWhy: false };
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+      const newId = () => {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+        const h = [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+        return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+      };
+
+      /* ---------- units & formatting ---------- */
+      const volUnit = () => (S.profile && S.profile.volUnit) || "ml";
+      const wtUnit = () => (S.profile && S.profile.wtUnit) || "kg";
+      function trimNum(n, d) { return Number(n.toFixed(d)).toString(); }
+      function fv(ml) {
+        if (volUnit() === "oz") return trimNum(Math.round(ml / ML_PER_OZ * 4) / 4, 2) + " oz";
+        return Math.round(ml) + " mL";
+      }
+      function fvNum(ml) { return volUnit() === "oz" ? trimNum(Math.round(ml / ML_PER_OZ * 4) / 4, 2) : String(Math.round(ml / 5) * 5); }
+      function fw(kg) {
+        if (wtUnit() === "lb") {
+          const totalOz = Math.round(kg * LB_PER_KG * 16);
+          return Math.floor(totalOz / 16) + " lb " + (totalOz % 16) + " oz";
+        }
+        return trimNum(kg, 2) + " kg";
+      }
+      function fwDelta(kg) {
+        const sign = kg >= 0 ? "+" : "−";
+        const a = Math.abs(kg);
+        if (wtUnit() === "lb") return sign + trimNum(a * LB_PER_KG * 16, 1) + " oz";
+        return sign + Math.round(a * 1000) + " g";
+      }
+      function parseDate(s) { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, (m || 1) - 1, d || 1).getTime(); }
+      function ymd(t) { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+      function localDT(t) { const d = new Date(t); return ymd(t) + "T" + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+      function fTime(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+      function fDur(ms) {
+        const m = Math.round(Math.abs(ms) / 60000);
+        if (m < 60) return m + " min";
+        const h = Math.floor(m / 60), r = m % 60;
+        return h + " h" + (r ? " " + r + " min" : "");
+      }
+      function startOfDay(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+      function dayLabel(t) {
+        const s = startOfDay(t), today = startOfDay(Date.now());
+        if (s === today) return "Today";
+        if (s === today - DAY) return "Yesterday";
+        return new Date(t).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+      }
+      function ageDays() { return S.profile ? (Date.now() - parseDate(S.profile.birth)) / DAY : 0; }
+      function ageText(d) {
+        d = Math.max(0, d);
+        if (d < 1) return "under a day old";
+        if (d < 14) { const n = Math.floor(d); return n + (n === 1 ? " day" : " days") + " old"; }
+        if (d < 91) { const w = Math.floor(d / 7); return w + " weeks old"; }
+        const mo = Math.floor(d / 30.44); return mo + (mo === 1 ? " month" : " months") + " old";
+      }
+
+      /* ---------- weight helpers ---------- */
+      function weightSeries() {
+        const pts = S.weights.map(w => ({ t: parseDate(w.d), kg: w.kg, id: w.id, d: w.d })).sort((a, b) => a.t - b.t);
+        return pts;
+      }
+      function latestWeight() {
+        const s = weightSeries();
+        if (s.length) return { kg: s[s.length - 1].kg, t: s[s.length - 1].t, fromBirth: false };
+        if (S.profile && S.profile.birthKg) return { kg: S.profile.birthKg, t: parseDate(S.profile.birth), fromBirth: true };
+        return null;
+      }
+
+      /* ---------- recommendation ---------- */
+      function band(a) {
+        if (a < 1) return [5, 10];
+        if (a < 2) return [10, 20];
+        if (a < 3) return [15, 30];
+        if (a < 7) return [30, 60];
+        if (a < 30) return [60, 90];
+        if (a < 180) return [90, 120];
+        return [90, 150];
+      }
+      function defaultFeeds(a) { return a < 30 ? 9 : a < 90 ? 7 : a < 180 ? 6 : 5; }
+      function defaultInterval(a) { return (a < 30 ? 2.5 : a < 90 ? 3 : a < 180 ? 3.5 : 4) * HOUR; }
+
+      function recommend() {
+        const now = Date.now(), a = ageDays();
+        const [lo, hi] = band(a);
+        const why = [];
+        why.push("At " + ageText(a) + ", a bottle is usually about " + fv(lo) + "–" + fv(hi) + ".");
+        const last24 = S.feeds.filter(f => f.t > now - DAY && f.t <= now);
+        const oldest = S.feeds.length ? S.feeds[S.feeds.length - 1].t : now;
+        const dflt = defaultFeeds(a);
+        // Only trust the 24 h count once the log covers most of a day
+        const fpd = clamp(now - oldest >= 20 * HOUR && last24.length >= 3 ? last24.length : dflt, Math.max(4, dflt - 3), 12);
+        let base = (lo + hi) / 2, daily = null;
+        const w = latestWeight();
+        if (w && a >= 7) {
+          daily = Math.min(150 * w.kg, 900);
+          base = daily / fpd;
+          why.push("At " + fw(w.kg) + ", babies take roughly " + fv(daily) + " a day. Over ~" + fpd + " feeds that’s " + fv(base) + " each.");
+        } else if (a < 7) {
+          why.push("In the first week, tummy size grows fast, so the amount follows age rather than weight.");
+        }
+        let rec = base;
+        const bottles = S.feeds.filter(f => f.type === "bottle" && f.ml > 0 && f.t > now - 3 * DAY && f.t <= now).slice(0, 4);
+        if (bottles.length >= 2) {
+          const avg = bottles.reduce((s, f) => s + f.ml, 0) / bottles.length;
+          rec = 0.6 * base + 0.4 * avg;
+          why.push("The last " + bottles.length + " bottles averaged " + fv(avg) + ", which is blended in.");
+        }
+        const lastB = S.feeds.find(f => f.type === "bottle" && f.t <= now);
+        if (lastB && lastB.more && now - lastB.t < DAY) {
+          const bump = a < 7 ? 5 : 15;
+          rec += bump;
+          why.push("Last bottle finished with hunger cues, so this adds " + fv(bump) + ".");
+        }
+        const maxR = Math.round(hi * 1.2);
+        if (rec > maxR) { rec = maxR; why.push("Kept near the top of the usual range for this age."); }
+        rec = Math.max(lo, Math.round(rec / 5) * 5);
+        const spread = a < 7 ? 5 : 15;
+        if (!daily) daily = ((lo + hi) / 2) * fpd;
+        return { rec, lo: Math.max(5, rec - spread), hi: rec + spread, daily, fpd, why, cap: a < 30 ? 150 : 240, staleWeight: w && !w.fromBirth && now - w.t > 14 * DAY, birthOnly: w && w.fromBirth && a >= 7 };
+      }
+
+      function nextDue() {
+        const now = Date.now(), a = ageDays();
+        const past = S.feeds.filter(f => f.t <= now);
+        if (!past.length) return null;
+        const last = past[0];
+        const recent = past.filter(f => f.t > now - DAY);
+        let interval = defaultInterval(a);
+        if (recent.length >= 3) {
+          const gaps = [];
+          for (let i = 0; i < recent.length - 1; i++) gaps.push(recent[i].t - recent[i + 1].t);
+          interval = clamp(gaps.reduce((s, g) => s + g, 0) / gaps.length, 1.5 * HOUR, 5 * HOUR);
+        }
+        return { last, at: last.t + interval };
+      }
+
+      /* ---------- storage (Supabase) ---------- */
+      const CACHE = (uid) => "littlesips:cache:" + uid;
+      let sb = null, loading = null, refreshAgain = false;
+      const isConfigured = () => !/YOUR-PROJECT|YOUR-PUBLISHABLE-KEY/.test(SUPABASE_URL + SUPABASE_KEY);
+
+      function init() {
+        if (!isConfigured()) { S.screen = "setup"; render(); return; }
+        if (!window.supabase || !window.supabase.createClient) { S.screen = "nolib"; render(); return; }
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        sb.auth.onAuthStateChange((event, session) => {
+          S.authReady = true;
+          const user = session && session.user;
+          if (event === "PASSWORD_RECOVERY") setTimeout(() => openSheet("newpass"), 0);
+          const uid = user ? user.id : null;
+          S.email = user ? (user.email || "") : "";
+          if (uid !== S.uid) {
+            S.uid = uid; resetData();
+            if (uid) { loadCache(); setTimeout(refresh, 0); }
+            else closeSheet();
+          }
+          // Never await Supabase calls inside this callback; defer instead.
+          setTimeout(render, 0);
+        });
+      }
+      function resetData() { S.profile = null; S.profileLoaded = false; S.feeds = []; S.weights = []; S.loadError = false; }
+      function loadCache() {
+        try {
+          const raw = localStorage.getItem(CACHE(S.uid));
+          if (!raw) return;
+          const d = JSON.parse(raw);
+          S.profile = d.profile || null; S.feeds = d.feeds || []; S.weights = d.weights || [];
+          S.profileLoaded = !!d.profile; sortFeeds();
+        } catch (e) { }
+      }
+      function saveCache() {
+        if (!S.uid) return;
+        try { localStorage.setItem(CACHE(S.uid), JSON.stringify({ profile: S.profile, feeds: S.feeds, weights: S.weights })); } catch (e) { }
+      }
+      const rowToProfile = (r) => ({ name: r.name || "Baby", birth: r.birth, birthKg: r.birth_kg == null ? null : Number(r.birth_kg), volUnit: r.vol_unit || "ml", wtUnit: r.wt_unit || "kg" });
+      const rowToFeed = (r) => {
+        const f = { id: r.id, t: Date.parse(r.fed_at), type: r.type, ml: r.ml == null ? 0 : Number(r.ml), more: !!r.wanted_more };
+        if (r.side) f.side = r.side;
+        if (r.minutes != null) f.min = Number(r.minutes);
+        if (r.note) f.note = r.note;
+        return f;
+      };
+      const rowToWeight = (r) => ({ id: r.id, d: r.weighed_on, kg: Number(r.kg) });
+
+      async function refresh() {
+        if (!sb || !S.uid) return;
+        if (loading) { refreshAgain = true; return loading; }
+        const uid = S.uid;
+        loading = (async () => {
+          try {
+            const [p, f, w] = await Promise.all([
+              sb.from("profiles").select("*").eq("user_id", uid).maybeSingle(),
+              sb.from("feeds").select("*").eq("user_id", uid).order("fed_at", { ascending: false }).limit(600),
+              sb.from("weights").select("*").eq("user_id", uid).order("weighed_on", { ascending: true }).limit(1000)
+            ]);
+            if (uid !== S.uid) return;
+            const err = p.error || f.error || w.error;
+            if (err) throw err;
+            S.profile = p.data ? rowToProfile(p.data) : null;
+            S.feeds = (f.data || []).map(rowToFeed); sortFeeds();
+            S.weights = (w.data || []).map(rowToWeight);
+            S.profileLoaded = true; S.loadError = false;
+            saveCache();
+          } catch (e) {
+            console.error(e);
+            if (uid === S.uid) S.loadError = true;
+          } finally {
+            loading = null; render();
+            if (refreshAgain) { refreshAgain = false; refresh(); }
+          }
+        })();
+        return loading;
+      }
+      function sortFeeds() { S.feeds.sort((a, b) => b.t - a.t); }
+
+      async function write(fn) {
+        try {
+          const res = await fn();
+          if (res && res.error) throw res.error;
+          refresh();
+          return true;
+        } catch (e) {
+          console.error(e);
+          toast(navigator.onLine === false ? "You’re offline, so this wasn’t saved." : "Couldn’t save. " + ((e && e.message) || "Try again."));
+          refresh();
+          return false;
+        }
+      }
+      async function saveProfile(p) {
+        const ok = await write(() => sb.from("profiles").upsert({
+          user_id: S.uid, name: p.name, birth: p.birth, birth_kg: p.birthKg == null ? null : p.birthKg,
+          vol_unit: p.volUnit, wt_unit: p.wtUnit, updated_at: new Date().toISOString()
+        }));
+        if (ok) { S.profile = p; S.profileLoaded = true; saveCache(); render(); }
+        return ok;
+      }
+      async function addFeed(f) {
+        S.feeds.push(f); sortFeeds(); saveCache(); render();
+        const ok = await write(() => sb.from("feeds").insert({
+          id: f.id, user_id: S.uid, fed_at: new Date(f.t).toISOString(), type: f.type,
+          ml: f.type === "bottle" ? f.ml : null, side: f.side || null, minutes: f.min == null ? null : f.min,
+          wanted_more: !!f.more, note: f.note || null
+        }));
+        if (!ok) { S.feeds = S.feeds.filter(x => x.id !== f.id); render(); }
+        return ok;
+      }
+      async function delFeed(id) {
+        S.feeds = S.feeds.filter(f => f.id !== id); saveCache(); render();
+        return write(() => sb.from("feeds").delete().eq("id", id).eq("user_id", S.uid));
+      }
+      async function addWeight(w) {
+        S.weights = S.weights.filter(x => x.d !== w.d); S.weights.push(w); saveCache(); render();
+        return write(() => sb.from("weights").upsert({ id: w.id, user_id: S.uid, weighed_on: w.d, kg: w.kg }, { onConflict: "user_id,weighed_on" }));
+      }
+      async function delWeight(id) {
+        S.weights = S.weights.filter(w => w.id !== id); saveCache(); render();
+        return write(() => sb.from("weights").delete().eq("id", id).eq("user_id", S.uid));
+      }
+      async function wipeAll() {
+        const ok = await write(async () => {
+          for (const t of ["feeds", "weights", "profiles"]) {
+            const r = await sb.from(t).delete().eq("user_id", S.uid);
+            if (r.error) return r;
+          }
+          return { error: null };
+        });
+        if (ok) { S.profile = null; S.feeds = []; S.weights = []; saveCache(); }
+        return ok;
+      }
+
+      /* ---------- toast ---------- */
+      let toastTimer;
+      function toast(msg) {
+        const h = $("toastHost"); h.innerHTML = '<div class="toast" role="status"></div>';
+        h.firstChild.textContent = msg;
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => { h.innerHTML = ""; }, 3200);
+      }
+
+      /* ---------- render ---------- */
+      function bottleSVG(rec, cap) {
+        const top = 58, bottom = 222, h = bottom - top;
+        const frac = clamp(rec / cap, 0.04, 1);
+        const marks = [];
+        const step = volUnit() === "oz" ? ML_PER_OZ : 30;
+        for (let v = step; v < cap; v += step) {
+          const y = bottom - (v / cap) * h;
+          marks.push('<line x1="30" x2="44" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="var(--muted)" stroke-width="1.4" opacity=".55"/>');
+        }
+        return '<svg class="bottle" viewBox="0 0 120 232" role="img" aria-label="Bottle filled to ' + esc(fv(rec)) + '">' +
+          '<defs><clipPath id="bodyClip"><rect x="22" y="' + top + '" width="76" height="' + h + '" rx="18"/></clipPath></defs>' +
+          '<path d="M50 30 C50 12 54 4 60 4 C66 4 70 12 70 30 Z" fill="var(--milk-edge)"/>' +
+          '<rect x="38" y="28" width="44" height="22" rx="6" fill="var(--accent)"/>' +
+          '<rect x="34" y="46" width="52" height="10" rx="4" fill="var(--accent)" opacity=".75"/>' +
+          '<rect x="22" y="' + top + '" width="76" height="' + h + '" rx="18" fill="var(--glass)" stroke="var(--line)" stroke-width="2"/>' +
+          '<g clip-path="url(#bodyClip)"><g class="fill" id="milkFill" style="transform:translateY(' + h + 'px)" data-to="' + ((1 - frac) * h).toFixed(1) + '">' +
+          '<rect x="18" y="' + top + '" width="84" height="' + h + '" fill="var(--milk)"/>' +
+          '<path d="M18 ' + (top + 2) + ' q10 -6 21 0 t21 0 t21 0 t21 0 V' + (top + 8) + ' H18Z" fill="var(--milk-edge)" opacity=".55"/>' +
+          '</g></g>' + marks.join("") +
+          '<rect x="22" y="' + top + '" width="76" height="' + h + '" rx="18" fill="none" stroke="var(--line)" stroke-width="2"/>' +
+          '</svg>';
+      }
+
+      let firstHero = true;
+      function authHTML() {
+        return '<form class="auth" id="authForm" novalidate>' +
+          '<p class="brand">Little Sips</p><p class="lead">Sign in to keep feeds and weights in sync on all your devices.</p>' +
+          '<div class="seg" id="authMode" style="margin-bottom:18px"><button type="button" data-mode="in" aria-pressed="true">Sign in</button><button type="button" data-mode="up" aria-pressed="false">Create account</button></div>' +
+          '<div class="field"><label for="aEmail">Email</label><input class="inp" id="aEmail" type="email" autocomplete="email" inputmode="email" required></div>' +
+          '<div class="field"><label for="aPass">Password</label><input class="inp" id="aPass" type="password" autocomplete="current-password" minlength="8" required><div class="hint" id="aPassHint" hidden>At least 8 characters.</div></div>' +
+          '<div class="err" id="aErr" hidden></div><div class="okmsg" id="aOk" hidden></div>' +
+          '<button class="btn primary block" type="submit" id="aSubmit">Sign in</button>' +
+          '<button class="linkbtn" type="button" data-act="forgot" id="aForgot">Forgot password?</button>' +
+          '</form>';
+      }
+      function render() {
+        const main = $("main"), tabs = $("tabs");
+        if (S.screen === "setup" || S.screen === "nolib") {
+          tabs.hidden = true;
+          main.innerHTML = '<div class="auth"><p class="brand">Little Sips</p>' + (S.screen === "setup"
+            ? '<p class="lead">Almost there. Add your Supabase project URL and publishable key near the top of the script in index.html, then reload. The README has the steps.</p>'
+            : '<p class="lead">The sign-in library didn’t load. Check your connection and reload the page.</p>') + '</div>';
+          return;
+        }
+        if (!S.authReady) { tabs.hidden = true; main.innerHTML = '<div class="loading">Loading…</div>'; return; }
+        if (!S.uid) {
+          tabs.hidden = true;
+          if (!$("authForm")) main.innerHTML = authHTML();
+          return;
+        }
+        if (!S.profileLoaded) {
+          main.innerHTML = S.loadError
+            ? '<div class="loading">Can’t reach your data right now. Check your connection.<br><br><button class="btn soft" data-act="retry" style="margin:0 auto">Try again</button></div>'
+            : '<div class="loading">Loading your tracker…</div>';
+          tabs.hidden = true; return;
+        }
+        if (!S.profile) {
+          tabs.hidden = true;
+          main.innerHTML = '<div class="loading"><p style="font-size:22px;font-weight:700;color:var(--ink);margin:0 0 6px">Little Sips</p>Feed and weight tracking for your baby.</div>';
+          if (!$("sheetHost").firstChild) openSheet("profile", { onboarding: true });
+          return;
+        }
+        tabs.hidden = false;
+        tabs.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === S.tab)));
+        const head = '<header class="top"><h1></h1><span class="age">' + esc(ageText(ageDays())) + '</span></header>' +
+          (S.loadError ? '<div class="banner">Can’t reach the server right now. Showing what was last saved on this device.</div>' : "");
+        let body = "";
+        if (S.tab === "feeds") body = renderFeeds();
+        else if (S.tab === "growth") body = renderGrowth();
+        else body = renderBaby();
+        main.innerHTML = head + body;
+        main.querySelector(".top h1").textContent = S.profile.name || "Baby";
+        const kv = $("kvName"); if (kv) kv.textContent = S.profile.name || "Baby";
+        const ke = $("kvEmail"); if (ke) ke.textContent = S.email || "—";
+        const fill = $("milkFill");
+        if (fill) {
+          const to = fill.dataset.to;
+          if (firstHero && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.transform = "translateY(" + to + "px)"; }));
+            firstHero = false;
+          } else { fill.style.transition = "none"; fill.style.transform = "translateY(" + to + "px)"; }
+        }
+      }
+
+      function renderFeeds() {
+        const r = recommend(), due = nextDue(), now = Date.now();
+        let dueHtml = '<p class="due">Log a feed to see when the next one is likely.</p>';
+        if (due) {
+          const late = due.at < now;
+          dueHtml = '<p class="due' + (late ? " late" : "") + '">' + (late ? "Due about " : "Next due around ") + '<b>' + esc(fTime(due.at)) + '</b><br>' +
+            '<span style="color:var(--muted)">' + (late ? fDur(now - due.at) + " ago" : "in " + fDur(due.at - now)) + '. Last fed ' + (now - due.last.t < 60000 ? "just now" : fDur(now - due.last.t) + " ago") + '.</span></p>';
+        }
+        const unitTxt = volUnit() === "oz" ? "oz" : "mL";
+        let html = '<section class="hero" aria-label="Next bottle">' + bottleSVG(r.rec, r.cap) +
+          '<div><p class="rec-label">Next bottle</p><p class="rec-num">' + esc(fvNum(r.rec)) + '<small>' + unitTxt + '</small></p>' +
+          '<p class="rec-range">Offer ' + esc(fv(r.lo)) + ' to ' + esc(fv(r.hi)) + '</p>' + dueHtml +
+          '<button class="why-btn" data-act="why" aria-expanded="' + S.showWhy + '">' + (S.showWhy ? "Hide details" : "How this is worked out") + '</button></div>';
+        if (S.showWhy) {
+          html += '<div class="why"><ul>' + r.why.map(w => '<li>' + esc(w) + '</li>').join("") + '</ul>' +
+            '<p>A general estimate, not medical advice. Follow your baby’s hunger and fullness cues, pace the bottle, and check with your pediatrician, especially for a premature baby or any feeding or weight concern.</p></div>';
+        }
+        html += '</section>';
+        if (r.staleWeight) html += '<div class="banner" style="margin-top:12px">The latest weight is over two weeks old. Add a new one in Growth for a better estimate.</div>';
+        if (r.birthOnly) html += '<div class="banner" style="margin-top:12px">Using birth weight. Add a current weight in Growth for a better estimate.</div>';
+        html += '<div class="actions"><button class="btn primary" data-act="log-bottle">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Log bottle</button>' +
+          '<button class="btn soft" data-act="log-nurse">Log nursing</button></div>';
+
+        const t0 = startOfDay(now);
+        const todays = S.feeds.filter(f => f.t >= t0 && f.t <= now);
+        const ml = todays.filter(f => f.type === "bottle").reduce((s, f) => s + (f.ml || 0), 0);
+        const nurse = todays.filter(f => f.type === "nurse");
+        const pct = clamp(ml / r.daily * 100, 0, 100);
+        html += '<h2>Today</h2><section class="today"><div class="line1"><span class="big">' + esc(fv(ml)) + '</span><span class="of">of about ' + esc(fv(r.daily)) + ' a day</span></div>' +
+          '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '" aria-label="Share of a typical day’s milk"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+          '<p class="meta">' + todays.length + (todays.length === 1 ? " feed" : " feeds") +
+          (nurse.length ? ", including " + nurse.length + " nursing (" + nurse.reduce((s, f) => s + (f.min || 0), 0) + " min, not counted in mL)" : "") + '</p></section>';
+
+        html += '<h2>History</h2>';
+        if (!S.feeds.length) {
+          html += '<div class="empty"><b>No feeds yet</b>Tap “Log bottle” or “Log nursing” after each feed.</div>';
+          return html;
+        }
+        const groups = [];
+        S.feeds.slice(0, 200).forEach(f => {
+          const k = startOfDay(f.t);
+          let g = groups[groups.length - 1];
+          if (!g || g.k !== k) { g = { k, items: [] }; groups.push(g); }
+          g.items.push(f);
+        });
+        groups.slice(0, 14).forEach(g => {
+          const tot = g.items.filter(f => f.type === "bottle").reduce((s, f) => s + (f.ml || 0), 0);
+          html += '<div class="day"><div class="day-h"><span>' + esc(dayLabel(g.k)) + '</span><span>' + esc(fv(tot)) + ' in ' + g.items.length + (g.items.length === 1 ? " feed" : " feeds") + '</span></div><div class="list">';
+          g.items.forEach(f => {
+            const detail = f.type === "bottle"
+              ? esc(fv(f.ml)) + ' bottle' + (f.more ? '<span class="tag">wanted more</span>' : "")
+              : 'Nursed ' + esc({ L: "left", R: "right", B: "both sides" }[f.side] || "") + (f.min ? ", " + f.min + " min" : "");
+            const side = S.confirmDel === f.id
+              ? '<div class="confirm"><button class="yes" data-act="del-yes" data-id="' + esc(f.id) + '">Delete</button><button class="no" data-act="del-no">Keep</button></div>'
+              : '<button class="x" data-act="del" data-id="' + esc(f.id) + '" aria-label="Delete feed at ' + esc(fTime(f.t)) + '">×</button>';
+            html += '<div class="row"><span class="t">' + esc(fTime(f.t)) + '</span><span class="dot' + (f.type === "nurse" ? " nurse" : "") + '"></span>' +
+              '<span class="d">' + detail + (f.note ? '<span class="n">' + esc(f.note) + '</span>' : "") + '</span>' + side + '</div>';
+          });
+          html += '</div></div>';
+        });
+        return html;
+      }
+
+      function renderGrowth() {
+        const s = weightSeries();
+        const p = S.profile;
+        const pts = s.slice();
+        if (p.birthKg && !pts.some(x => x.d === p.birth)) pts.unshift({ t: parseDate(p.birth), kg: p.birthKg, birth: true });
+        pts.sort((a, b) => a.t - b.t);
+        let html = '<section class="wt-head">';
+        if (!pts.length) {
+          html += '<p class="rec-label">Weight</p><p class="wt-now">—</p><p class="note" style="margin:0">Add a weight to start the chart.</p>';
+        } else {
+          const last = pts[pts.length - 1];
+          html += '<p class="rec-label">Weighed ' + esc(dayLabel(last.t).replace(/^(Today|Yesterday)$/, m => m.toLowerCase())) + '</p><p class="wt-now">' + esc(fw(last.kg)) + '</p>';
+          const st = [];
+          if (pts.length >= 2) {
+            const prev = pts[pts.length - 2];
+            const days = Math.max(1, Math.round((last.t - prev.t) / DAY));
+            st.push(["Since last weigh-in", fwDelta(last.kg - prev.kg) + " in " + days + (days === 1 ? " day" : " days")]);
+            const perDay = (last.kg - prev.kg) / days;
+            st.push(["Per week lately", fwDelta(perDay * 7)]);
+          }
+          if (p.birthKg && last.t > parseDate(p.birth)) {
+            st.push(["Since birth", fwDelta(last.kg - p.birthKg)]);
+            st.push(["Vs birth weight", Math.round((last.kg / p.birthKg - 1) * 100) + "%"]);
+          }
+          if (st.length) html += '<div class="stats">' + st.map(x => '<div class="stat"><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>').join("") + '</div>';
+          if (pts.length >= 2) html += '<div class="chart">' + chartSVG(pts) + '</div>';
+        }
+        html += '</section><div class="actions" style="grid-template-columns:1fr"><button class="btn primary" data-act="add-weight">Add weight</button></div>';
+        html += '<p class="note" style="margin:-14px 2px 22px">As a rough guide, many babies are back to birth weight by about 2 weeks and then gain around 150–200 g (5–7 oz) a week for the first few months. Your pediatrician’s growth chart is the one to follow.</p>';
+        html += '<h2>Weigh-ins</h2>';
+        if (!s.length) { html += '<div class="empty"><b>No weigh-ins yet</b>Add one after a checkup or a home weigh.</div>'; return html; }
+        html += '<div class="list">';
+        s.slice().reverse().forEach(w => {
+          const side = S.confirmDel === w.id
+            ? '<div class="confirm"><button class="yes" data-act="wdel-yes" data-id="' + esc(w.id) + '">Delete</button><button class="no" data-act="del-no">Keep</button></div>'
+            : '<button class="x" data-act="del" data-id="' + esc(w.id) + '" aria-label="Delete weigh-in">×</button>';
+          html += '<div class="row" style="grid-template-columns:1fr auto auto"><span class="d">' + esc(new Date(w.t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })) + '</span><b>' + esc(fw(w.kg)) + '</b>' + side + '</div>';
+        });
+        return html + '</div>';
+      }
+
+      function chartSVG(pts) {
+        const W = 340, H = 170, L = 44, R = 12, T = 12, B = 26;
+        const t0 = pts[0].t, t1 = Math.max(pts[pts.length - 1].t, t0 + DAY);
+        let lo = Math.min(...pts.map(p => p.kg)), hi = Math.max(...pts.map(p => p.kg));
+        const pad = Math.max(0.15, (hi - lo) * 0.15); lo -= pad; hi += pad;
+        const x = t => L + (t - t0) / (t1 - t0) * (W - L - R);
+        const y = kg => T + (1 - (kg - lo) / (hi - lo)) * (H - T - B);
+        let g = "";
+        for (let i = 0; i <= 3; i++) {
+          const kg = lo + (hi - lo) * i / 3, yy = y(kg).toFixed(1);
+          const lab = wtUnit() === "lb" ? trimNum(kg * LB_PER_KG, 1) : trimNum(kg, 1);
+          g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--line)" stroke-width="1"/>' +
+            '<text x="' + (L - 8) + '" y="' + (+yy + 4) + '" text-anchor="end" font-size="11" fill="var(--muted)">' + esc(lab) + '</text>';
+        }
+        const fmt = t => new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
+        g += '<text x="' + L + '" y="' + (H - 6) + '" font-size="11" fill="var(--muted)">' + esc(fmt(t0)) + '</text>';
+        g += '<text x="' + (W - R) + '" y="' + (H - 6) + '" font-size="11" text-anchor="end" fill="var(--muted)">' + esc(fmt(t1)) + '</text>';
+        const path = pts.map((p, i) => (i ? "L" : "M") + x(p.t).toFixed(1) + " " + y(p.kg).toFixed(1)).join(" ");
+        const area = path + " L" + x(pts[pts.length - 1].t).toFixed(1) + " " + (H - B) + " L" + x(pts[0].t).toFixed(1) + " " + (H - B) + " Z";
+        g += '<path d="' + area + '" fill="var(--accent-soft)" opacity=".7"/>';
+        g += '<path d="' + path + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+        pts.forEach(p => { g += '<circle cx="' + x(p.t).toFixed(1) + '" cy="' + y(p.kg).toFixed(1) + '" r="' + (p.birth ? 4 : 4.5) + '" fill="' + (p.birth ? "var(--surface)" : "var(--accent)") + '" stroke="var(--accent)" stroke-width="2"/>'; });
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Weight over time, in ' + (wtUnit() === "lb" ? "pounds" : "kilograms") + '">' + g + '</svg>';
+      }
+
+      function renderBaby() {
+        const p = S.profile;
+        return '<div class="kv">' +
+          '<div><span>Name</span><b id="kvName"></b></div>' +
+          '<div><span>Born</span><b>' + esc(new Date(parseDate(p.birth)).toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })) + '</b></div>' +
+          '<div><span>Birth weight</span><b>' + (p.birthKg ? esc(fw(p.birthKg)) : "Not set") + '</b></div>' +
+          '<div><span>Milk units</span><b>' + (volUnit() === "oz" ? "Ounces" : "Millilitres") + '</b></div>' +
+          '<div><span>Weight units</span><b>' + (wtUnit() === "lb" ? "Pounds" : "Kilograms") + '</b></div>' +
+          '</div><div class="actions" style="grid-template-columns:1fr;margin-bottom:12px"><button class="btn soft" data-act="edit-profile">Edit details</button></div>' +
+          '<h2 style="margin-top:22px">Account</h2><div class="kv"><div><span>Signed in as</span><b id="kvEmail"></b></div></div>' +
+          '<p class="note" style="margin:-4px 2px 14px">Sign in with this account on any device to see the same history. Your entries are private to this account.</p>' +
+          '<div class="actions" style="grid-template-columns:1fr 1fr;margin:0 0 12px"><button class="btn ghost" data-act="signout">Sign out</button><button class="btn danger" data-act="wipe">Delete all data</button></div>';
+      }
+
+      /* ---------- sheets ---------- */
+      function closeSheet() { $("sheetHost").innerHTML = ""; }
+      function openSheet(kind, opts) {
+        opts = opts || {};
+        const host = $("sheetHost");
+        let inner = "";
+        if (kind === "bottle") {
+          const r = recommend();
+          const u = volUnit();
+          const start = u === "oz" ? trimNum(Math.round(r.rec / ML_PER_OZ * 4) / 4, 2) : String(r.rec);
+          const chipsMl = [r.lo, r.rec, r.hi].filter((v, i, a) => a.indexOf(v) === i);
+          inner = '<h3>Log a bottle</h3>' +
+            '<div class="field"><label for="fTime">Time</label><input class="inp" id="fTime" type="datetime-local" value="' + localDT(Date.now()) + '"></div>' +
+            '<div class="field"><span class="lbl" id="amtL">Amount drunk</span><div class="stepper"><button type="button" data-step="-1" aria-label="Less">−</button>' +
+            '<div class="val"><input class="inp" id="fAmt" inputmode="decimal" aria-labelledby="amtL" value="' + start + '"><span class="unit">' + (u === "oz" ? "oz" : "mL") + '</span></div>' +
+            '<button type="button" data-step="1" aria-label="More">+</button></div>' +
+            '<div class="chips">' + chipsMl.map(v => '<button type="button" data-chip="' + (u === "oz" ? trimNum(Math.round(v / ML_PER_OZ * 4) / 4, 2) : v) + '">' + esc(fv(v)) + '</button>').join("") + '</div></div>' +
+            '<div class="field"><label class="check"><input type="checkbox" id="fMore"><span>Finished it and still seemed hungry<small>Rooting, sucking hands or fussing after the bottle. The next suggestion goes up a little.</small></span></label></div>' +
+            '<div class="field"><label for="fNote">Note (optional)</label><input class="inp" id="fNote" maxlength="140" placeholder="e.g. spit up a little"></div>' +
+            '<div class="err" id="fErr" hidden></div>' +
+            '<div class="foot"><button class="btn ghost" data-act="cancel">Cancel</button><button class="btn primary" data-act="save-bottle">Save bottle</button></div>';
+        } else if (kind === "nurse") {
+          inner = '<h3>Log nursing</h3>' +
+            '<div class="field"><label for="fTime">Time</label><input class="inp" id="fTime" type="datetime-local" value="' + localDT(Date.now()) + '"></div>' +
+            '<div class="field"><span class="lbl">Side</span><div class="seg" id="fSide">' +
+            ['L', 'R', 'B'].map((s, i) => '<button type="button" data-side="' + s + '" aria-pressed="' + (i === 2) + '">' + ({ L: "Left", R: "Right", B: "Both" }[s]) + '</button>').join("") + '</div></div>' +
+            '<div class="field"><span class="lbl" id="minL">Minutes</span><div class="stepper"><button type="button" data-mstep="-1" aria-label="Fewer minutes">−</button>' +
+            '<div class="val"><input class="inp" id="fMin" inputmode="numeric" aria-labelledby="minL" value="15"><span class="unit">min</span></div>' +
+            '<button type="button" data-mstep="1" aria-label="More minutes">+</button></div></div>' +
+            '<div class="field"><label for="fNote">Note (optional)</label><input class="inp" id="fNote" maxlength="140"></div>' +
+            '<div class="err" id="fErr" hidden></div>' +
+            '<div class="foot"><button class="btn ghost" data-act="cancel">Cancel</button><button class="btn primary" data-act="save-nurse">Save nursing</button></div>';
+        } else if (kind === "weight") {
+          const u = wtUnit();
+          inner = '<h3>Add weight</h3>' +
+            '<div class="field"><label for="wDate">Date</label><input class="inp" id="wDate" type="date" value="' + ymd(Date.now()) + '" max="' + ymd(Date.now()) + '"></div>' +
+            '<div class="field"><label for="wVal">Weight in ' + (u === "lb" ? "pounds" : "kilograms") + '</label><input class="inp" id="wVal" inputmode="decimal" placeholder="' + (u === "lb" ? "e.g. 9.4" : "e.g. 4.25") + '">' +
+            (u === "lb" ? '<div class="hint">Use decimals, e.g. 9 lb 6 oz is 9.375.</div>' : "") + '</div>' +
+            '<div class="err" id="fErr" hidden></div>' +
+            '<div class="foot"><button class="btn ghost" data-act="cancel">Cancel</button><button class="btn primary" data-act="save-weight">Add weight</button></div>';
+        } else if (kind === "profile") {
+          const p = S.profile || {};
+          const wu = p.wtUnit || "kg", vu = p.volUnit || "ml";
+          const bw = p.birthKg ? (wu === "lb" ? trimNum(p.birthKg * LB_PER_KG, 2) : trimNum(p.birthKg, 3)) : "";
+          inner = '<h3>' + (opts.onboarding ? "Tell us about your baby" : "Edit details") + '</h3>' +
+            (opts.onboarding ? '<p class="lead">Age and weight shape the feed suggestions. You can change these any time.</p>' : "") +
+            '<div class="field"><label for="pName">Baby’s name</label><input class="inp" id="pName" maxlength="40" autocomplete="off"></div>' +
+            '<div class="field"><label for="pBirth">Date of birth</label><input class="inp" id="pBirth" type="date" max="' + ymd(Date.now()) + '" value="' + esc(p.birth || "") + '"></div>' +
+            '<div class="field"><span class="lbl">Units</span><div class="row2"><div class="seg" id="pVol"><button type="button" data-v="ml" aria-pressed="' + (vu === "ml") + '">mL</button><button type="button" data-v="oz" aria-pressed="' + (vu === "oz") + '">oz</button></div>' +
+            '<div class="seg" id="pWt"><button type="button" data-v="kg" aria-pressed="' + (wu === "kg") + '">kg</button><button type="button" data-v="lb" aria-pressed="' + (wu === "lb") + '">lb</button></div></div></div>' +
+            '<div class="field"><label for="pBW" id="pBWL">Birth weight in ' + (wu === "lb" ? "pounds" : "kilograms") + '</label><input class="inp" id="pBW" inputmode="decimal" value="' + esc(bw) + '" placeholder="' + (wu === "lb" ? "e.g. 7.5" : "e.g. 3.4") + '"></div>' +
+            (opts.onboarding ? '<div class="field"><label for="pNow">Current weight (optional)</label><input class="inp" id="pNow" inputmode="decimal" placeholder="Leave blank if just born"><div class="hint">Same units as birth weight.</div></div>' : "") +
+            '<div class="err" id="fErr" hidden></div>' +
+            '<div class="foot"' + (opts.onboarding ? ' style="grid-template-columns:1fr"' : "") + '>' + (opts.onboarding ? "" : '<button class="btn ghost" data-act="cancel">Cancel</button>') +
+            '<button class="btn primary" data-act="save-profile" data-onb="' + (opts.onboarding ? 1 : 0) + '">' + (opts.onboarding ? "Start tracking" : "Save changes") + '</button></div>';
+        } else if (kind === "newpass") {
+          inner = '<h3>Set a new password</h3>' +
+            '<div class="field"><label for="npPass">New password</label><input class="inp" id="npPass" type="password" autocomplete="new-password" minlength="8"><div class="hint">At least 8 characters.</div></div>' +
+            '<div class="err" id="fErr" hidden></div>' +
+            '<div class="foot"><button class="btn ghost" data-act="cancel">Cancel</button><button class="btn primary" data-act="save-pass">Save password</button></div>';
+        } else if (kind === "wipe") {
+          inner = '<h3>Delete all data?</h3><p class="lead">This removes your baby’s details, every feed and every weigh-in. It can’t be undone.</p>' +
+            '<div class="foot"><button class="btn ghost" data-act="cancel">Keep data</button><button class="btn primary" style="background:var(--danger);color:#fff" data-act="wipe-yes">Delete all data</button></div>';
+        }
+        host.innerHTML = '<div class="scrim" data-act="' + (opts.onboarding ? "" : "scrim") + '"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>' + inner + '</div></div>';
+        if (kind === "profile") { $("pName").value = (S.profile && S.profile.name) || ""; }
+        const first = host.querySelector("input:not([type=checkbox])");
+        if (first && kind !== "bottle") setTimeout(() => first.focus(), 50);
+      }
+      function showErr(msg) { const e = $("fErr"); if (e) { e.textContent = msg; e.hidden = false; } }
+      function readTime() {
+        const v = $("fTime").value; if (!v) return null;
+        const t = new Date(v).getTime(); return isNaN(t) ? null : t;
+      }
+      function num(v) { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? null : n; }
+
+      /* ---------- events ---------- */
+      document.addEventListener("click", async (e) => {
+        const tabBtn = e.target.closest("[data-tab]");
+        if (tabBtn) { S.tab = tabBtn.dataset.tab; S.confirmDel = null; render(); window.scrollTo(0, 0); return; }
+
+        const stepBtn = e.target.closest("[data-step]");
+        if (stepBtn) {
+          const inp = $("fAmt"), oz = volUnit() === "oz";
+          const cur = num(inp.value) || 0, d = Number(stepBtn.dataset.step) * (oz ? 0.25 : 5);
+          inp.value = oz ? trimNum(Math.max(0, cur + d), 2) : String(Math.max(0, Math.round((cur + d) / 5) * 5));
+          return;
+        }
+        const mBtn = e.target.closest("[data-mstep]");
+        if (mBtn) { const inp = $("fMin"); inp.value = String(Math.max(0, (parseInt(inp.value) || 0) + Number(mBtn.dataset.mstep) * 5)); return; }
+        const chip = e.target.closest("[data-chip]");
+        if (chip) { $("fAmt").value = chip.dataset.chip; return; }
+        const sideBtn = e.target.closest("[data-side]");
+        if (sideBtn) { sideBtn.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === sideBtn))); return; }
+        const segBtn = e.target.closest("#pVol [data-v], #pWt [data-v]");
+        if (segBtn) {
+          const seg = segBtn.parentElement, prev = seg.querySelector('[aria-pressed="true"]').dataset.v;
+          seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === segBtn)));
+          if (seg.id === "pWt" && prev !== segBtn.dataset.v) {
+            const toLb = segBtn.dataset.v === "lb";
+            $("pBWL").textContent = "Birth weight in " + (toLb ? "pounds" : "kilograms");
+            ["pBW", "pNow"].forEach(id => { const el = $(id); if (!el) return; const n = num(el.value); if (n != null) el.value = trimNum(toLb ? n * LB_PER_KG : n / LB_PER_KG, 2); });
+          }
+          return;
+        }
+
+        const el = e.target.closest("[data-act]");
+        if (!el) return;
+        const act = el.dataset.act;
+        if (act === "scrim") { if (e.target === el) closeSheet(); return; }
+        if (act === "cancel") { closeSheet(); return; }
+        if (act === "why") { S.showWhy = !S.showWhy; render(); return; }
+        if (act === "log-bottle") { openSheet("bottle"); return; }
+        if (act === "log-nurse") { openSheet("nurse"); return; }
+        if (act === "add-weight") { openSheet("weight"); return; }
+        if (act === "edit-profile") { openSheet("profile"); return; }
+        if (act === "wipe") { openSheet("wipe"); return; }
+        if (act === "del") { S.confirmDel = el.dataset.id; render(); return; }
+        if (act === "del-no") { S.confirmDel = null; render(); return; }
+        if (act === "del-yes") { S.confirmDel = null; await delFeed(el.dataset.id); render(); return; }
+        if (act === "wdel-yes") { S.confirmDel = null; await delWeight(el.dataset.id); render(); return; }
+
+        if (act === "save-bottle") {
+          const t = readTime(); if (!t) return showErr("Pick the time of the feed.");
+          if (t > Date.now() + 5 * 60000) return showErr("That time is in the future.");
+          const v = num($("fAmt").value); if (v == null || v <= 0) return showErr("Enter how much your baby drank.");
+          const ml = volUnit() === "oz" ? v * ML_PER_OZ : v;
+          if (ml > 400) return showErr("That’s more than a full bottle. Check the amount.");
+          const f = { id: newId(), t, type: "bottle", ml: Math.round(ml), more: $("fMore").checked };
+          const note = $("fNote").value.trim(); if (note) f.note = note;
+          el.disabled = true;
+          if (await addFeed(f)) { closeSheet(); toast("Bottle saved"); } else el.disabled = false;
+          return;
+        }
+        if (act === "save-nurse") {
+          const t = readTime(); if (!t) return showErr("Pick the time of the feed.");
+          if (t > Date.now() + 5 * 60000) return showErr("That time is in the future.");
+          const m = parseInt($("fMin").value); if (isNaN(m) || m < 0 || m > 120) return showErr("Enter minutes between 0 and 120.");
+          const side = $("fSide").querySelector('[aria-pressed="true"]').dataset.side;
+          const f = { id: newId(), t, type: "nurse", side, min: m };
+          const note = $("fNote").value.trim(); if (note) f.note = note;
+          el.disabled = true;
+          if (await addFeed(f)) { closeSheet(); toast("Nursing saved"); } else el.disabled = false;
+          return;
+        }
+        if (act === "save-weight") {
+          const d = $("wDate").value; if (!d) return showErr("Pick the date of the weigh-in.");
+          const v = num($("wVal").value); if (v == null || v <= 0) return showErr("Enter the weight.");
+          const kg = wtUnit() === "lb" ? v / LB_PER_KG : v;
+          if (kg < 0.4 || kg > 25) return showErr("That weight looks off. Check the number and units.");
+          el.disabled = true;
+          if (await addWeight({ id: newId(), d, kg: Math.round(kg * 1000) / 1000 })) { closeSheet(); toast("Weight added"); } else el.disabled = false;
+          return;
+        }
+        if (act === "save-profile") {
+          const name = $("pName").value.trim();
+          const birth = $("pBirth").value;
+          if (!birth) return showErr("Add the date of birth.");
+          if (parseDate(birth) > Date.now()) return showErr("The date of birth is in the future.");
+          const vu = $("pVol").querySelector('[aria-pressed="true"]').dataset.v;
+          const wu = $("pWt").querySelector('[aria-pressed="true"]').dataset.v;
+          const toKg = n => wu === "lb" ? n / LB_PER_KG : n;
+          const bwRaw = $("pBW").value.trim(); const bw = bwRaw ? num(bwRaw) : null;
+          if (bwRaw && (bw == null || toKg(bw) < 0.4 || toKg(bw) > 8)) return showErr("Birth weight looks off. Check the number and units.");
+          const p = { name: name || "Baby", birth, volUnit: vu, wtUnit: wu };
+          if (bw) p.birthKg = Math.round(toKg(bw) * 1000) / 1000;
+          el.disabled = true;
+          const ok = await saveProfile(p);
+          if (!ok) { el.disabled = false; return; }
+          const nowEl = $("pNow");
+          if (nowEl && nowEl.value.trim()) {
+            const n = num(nowEl.value);
+            if (n && toKg(n) > 0.4 && toKg(n) < 25 && ymd(Date.now()) !== birth) await addWeight({ id: newId(), d: ymd(Date.now()), kg: Math.round(toKg(n) * 1000) / 1000 });
+          }
+          closeSheet(); render();
+          return;
+        }
+        if (act === "retry") { refresh(); return; }
+        if (act === "signout") {
+          try { localStorage.removeItem(CACHE(S.uid)); } catch (e) { }
+          el.disabled = true;
+          const { error } = await sb.auth.signOut();
+          if (error) { el.disabled = false; toast("Couldn’t sign out. " + error.message); }
+          return;
+        }
+        if (act === "forgot") {
+          const email = $("aEmail").value.trim();
+          authMsg("", "");
+          if (!email) return authMsg("Enter your email first, then tap “Forgot password?”.", "");
+          el.disabled = true;
+          const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+          el.disabled = false;
+          if (error) authMsg(error.message, ""); else authMsg("", "If that email has an account, a reset link is on its way.");
+          return;
+        }
+        if (act === "save-pass") {
+          const pw = $("npPass").value;
+          if (pw.length < 8) return showErr("Use at least 8 characters.");
+          el.disabled = true;
+          const { error } = await sb.auth.updateUser({ password: pw });
+          if (error) { el.disabled = false; return showErr(error.message); }
+          closeSheet(); toast("Password updated");
+          return;
+        }
+        if (act === "wipe-yes") {
+          el.disabled = true;
+          if (await wipeAll()) { closeSheet(); S.tab = "feeds"; render(); } else el.disabled = false;
+          return;
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && S.profile && $("sheetHost").firstChild) closeSheet();
+      });
+
+      /* ---------- sign-in form ---------- */
+      function authMsg(err, ok) {
+        const e = $("aErr"), o = $("aOk"); if (!e) return;
+        e.textContent = err; e.hidden = !err; o.textContent = ok; o.hidden = !ok;
+      }
+      document.addEventListener("click", (e) => {
+        const m = e.target.closest("#authMode [data-mode]");
+        if (!m) return;
+        const up = m.dataset.mode === "up";
+        $("authMode").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === m)));
+        $("aSubmit").textContent = up ? "Create account" : "Sign in";
+        $("aPass").setAttribute("autocomplete", up ? "new-password" : "current-password");
+        $("aPassHint").hidden = !up; $("aForgot").hidden = up;
+        authMsg("", "");
+      });
+      document.addEventListener("submit", async (e) => {
+        if (!e.target || e.target.id !== "authForm") return;
+        e.preventDefault();
+        const up = $("authMode").querySelector('[aria-pressed="true"]').dataset.mode === "up";
+        const email = $("aEmail").value.trim(), pw = $("aPass").value;
+        authMsg("", "");
+        if (!/^\S+@\S+\.\S+$/.test(email)) return authMsg("Enter a valid email address.", "");
+        if (!pw) return authMsg("Enter your password.", "");
+        if (up && pw.length < 8) return authMsg("Use at least 8 characters for your password.", "");
+        const btn = $("aSubmit"); btn.disabled = true;
+        try {
+          if (up) {
+            const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + location.pathname } });
+            if (error) authMsg(error.message, "");
+            else if (!data.session) authMsg("", "Check your email for a confirmation link. After confirming, come back and sign in.");
+          } else {
+            const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+            if (error) authMsg(error.message === "Invalid login credentials" ? "That email and password don’t match." : error.message, "");
+          }
+        } catch (err) { authMsg("Couldn’t reach the server. Check your connection.", ""); }
+        finally { if ($("aSubmit")) btn.disabled = false; }
+      });
+
+      setInterval(() => {
+        if (S.uid && document.visibilityState === "visible") refresh();
+        else if (S.profileLoaded && S.profile) render();
+      }, 30000);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.uid) refresh(); });
+      init();
+    })();
+  </script>
+</body>
+
+</html>
